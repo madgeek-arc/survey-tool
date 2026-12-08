@@ -44,6 +44,7 @@ export class AdminSurveysListComponent implements OnInit {
   readonly previousSurveys = computed(() => this.surveys()?.results?.filter(s => s.locked && !s.active) ?? []);
 
   readonly viewMode = signal<'cards' | 'table'>('cards');
+  readonly deactivatingId = this.facade.deactivatingId;
 
   constructor() {
     this.modals.confirmAction$.pipe(takeUntilDestroyed()).subscribe(({ action, surveyId }) => {

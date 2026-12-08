@@ -21,6 +21,8 @@ export class SurveyTemplateCardComponent {
   /** undefined = still loading; null = API error; object = loaded */
   readonly responses = input<ResponseCounts | null | undefined>(undefined);
   readonly notificationsCount = input<number | null>(null);
+  /** True while this survey's deactivate request is running */
+  readonly deactivating = input(false);
 
   readonly activate = output<string>();
   readonly deactivate = output<string>();

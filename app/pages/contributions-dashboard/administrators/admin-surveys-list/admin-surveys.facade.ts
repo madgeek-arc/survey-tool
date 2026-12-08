@@ -1,4 +1,4 @@
-import { inject, Injectable } from '@angular/core';
+import { inject, Injectable, signal } from '@angular/core';
 import { ActivatedRoute } from '@angular/router';
 import { Subject, forkJoin, of } from 'rxjs';
 import {
@@ -8,7 +8,8 @@ import {
   startWith,
   switchMap,
   tap,
-  catchError, take
+  catchError, take,
+  finalize
 } from 'rxjs/operators';
 
 import { UserService } from '../../../../services/user.service';
@@ -106,7 +107,8 @@ export class AdminSurveysFacade {
           const calls = paging.results.map(model => {
             const params: URLParameter[] = [
               { key: 'groupId', values: [admin.id] },
-              { key: 'surveyId', values: [model.id] }
+              { key: 'surveyId', values: [model.id] },
+              { key: 'quantity', values: ['1000'] },
             ];
 
             return this.surveyService.getSurveyEntries(params).pipe(
@@ -209,8 +211,14 @@ export class AdminSurveysFacade {
     );
   }
 
+  /** Id of the survey whose deactivation is in progress (drives the button spinner) */
+  readonly deactivatingId = signal<string | null>(null);
+
   deactivateAndRefresh(surveyId: string): void {
-    this.deactivateSurvey$(surveyId).subscribe({
+    this.deactivatingId.set(surveyId);
+    this.deactivateSurvey$(surveyId).pipe(
+      finalize(() => this.deactivatingId.set(null))
+    ).subscribe({
       next: () => {},
       error: (err) => {
         console.error('Failed to deactivate survey', surveyId, err);

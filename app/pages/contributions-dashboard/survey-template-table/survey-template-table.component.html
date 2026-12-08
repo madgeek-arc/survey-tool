@@ -91,8 +91,13 @@
                         <span class="material-symbols-outlined">auto_fix_high</span>
                       </button>
                     }
-                    <button type="button" class="uk-button-icon uk-button-icon--danger" (click)="deactivate.emit(survey.id)" title="Deactivate">
-                      <span class="material-symbols-outlined">label_off</span>
+                    <button type="button" class="uk-button-icon uk-button-icon--danger"
+                            [disabled]="deactivatingId() === survey.id" (click)="deactivate.emit(survey.id)" title="Deactivate">
+                      @if (deactivatingId() === survey.id) {
+                        <div uk-spinner="ratio: 0.5"></div>
+                      } @else {
+                        <span class="material-symbols-outlined">label_off</span>
+                      }
                     </button>
                     <button type="button" class="uk-button-icon" (click)="openNotifications.emit()" title="Notification settings">
                       <span class="material-symbols-outlined">notifications</span>

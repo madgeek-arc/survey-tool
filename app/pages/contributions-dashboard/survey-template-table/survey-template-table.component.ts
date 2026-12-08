@@ -15,6 +15,8 @@ import { getStatusBadge, getDaysLeft, getResponsePercent } from '../survey-templ
 export class SurveyTemplateTableComponent {
   readonly surveys = input.required<Model[]>();
   readonly responsesMap = input<Record<string, ResponseCounts | null | undefined>>({});
+  /** Id of the survey whose deactivate request is running */
+  readonly deactivatingId = input<string | null>(null);
 
   readonly activate = output<string>();
   readonly deactivate = output<string>();

@@ -68,6 +68,7 @@
                     [survey]="survey"
                     category="current"
                     [responses]="surveyAnswersMap()[survey.id]"
+                    [deactivating]="deactivatingId() === survey.id"
                     [notificationsCount]="notifSettings.activeNotificationsCount()"
                     (activate)="openConfirmModal('activate', $event)"
                     (deactivate)="openConfirmModal('deactivate', $event)"
@@ -108,6 +109,7 @@
           <app-survey-template-table
             [surveys]="surveys()?.results ?? []"
             [responsesMap]="surveyAnswersMap()"
+            [deactivatingId]="deactivatingId()"
             (activate)="onActivate($event)"
             (deactivate)="openConfirmModal('deactivate', $event)"
             (generate)="generateAnswers($event)"

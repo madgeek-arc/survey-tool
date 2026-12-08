@@ -133,8 +133,14 @@
       <button type="button" class="uk-button eos-btn--neutral" (click)="editDates.emit(survey())">
         <span class="material-symbols-outlined">edit_calendar</span>Edit dates
       </button>
-      <button type="button" class="uk-button eos-btn--neutral eos-btn--danger" (click)="deactivate.emit(survey().id)">
-        <span class="material-symbols-outlined">label_off</span>Deactivate
+      <button type="button" class="uk-button eos-btn--neutral eos-btn--danger"
+              [disabled]="deactivating()" (click)="deactivate.emit(survey().id)">
+        @if (deactivating()) {
+          <div uk-spinner="ratio: 0.5"></div>
+        } @else {
+          <span class="material-symbols-outlined">label_off</span>
+        }
+        Deactivate
       </button>
     }
 
