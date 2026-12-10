@@ -56,8 +56,17 @@
               </div>
             }
             @if (survey()) {
-              <div class="form-notice-section">
-                <p class="uk-margin-bottom" [innerHTML]="survey().notice"></p>
+              <div class="form-notice-section uk-margin-bottom">
+                <!-- Clamped while collapsed: the notice sits in the sticky header, so a long one would eat the form's space while scrolling. -->
+                <div [class.multi-line-ellipsis]="!noticeExpanded()" [class.lines-2]="!noticeExpanded()">
+                  <div #notice [innerHTML]="survey().notice"></div>
+                </div>
+                @if (noticeOverflows() || noticeExpanded()) {
+                  <button type="button" class="uk-button uk-button-link uk-text-small"
+                          [attr.aria-expanded]="noticeExpanded()" (click)="noticeExpanded.update(v => !v)">
+                    {{ noticeExpanded() ? 'Show less' : 'Show more' }}
+                  </button>
+                }
               </div>
             }
             <div class="form-action-bar titleAndActionsBar uk-flex uk-flex-right">

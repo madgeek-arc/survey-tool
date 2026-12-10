@@ -1,4 +1,4 @@
-import { Component, DestroyRef, inject, OnDestroy, OnInit, ViewChild, ChangeDetectionStrategy, signal } from "@angular/core";
+import { Component, DestroyRef, inject, OnDestroy, OnInit, ViewChild, ChangeDetectionStrategy, signal, viewChild, ElementRef, effect } from "@angular/core";
 import { ActivatedRoute, Router, RouterLink } from "@angular/router";
 import { takeUntilDestroyed } from "@angular/core/rxjs-interop";
 import { UntypedFormGroup } from "@angular/forms";
@@ -62,6 +62,21 @@ export class SurveyFormComponent implements OnInit, OnDestroy {
   errorMessage = signal('');
   hasHeader = signal(true);
   backRoute = signal<any[]>(null);
+
+  noticeExpanded = signal(false);
+  noticeOverflows = signal(false);
+  private noticeEl = viewChild<ElementRef<HTMLElement>>('notice');
+
+  // Shows "Show more" only when the clamped notice actually cuts text; re-checked on resize since wrapping depends on width.
+  private noticeOverflowWatcher = effect(onCleanup => {
+    const el = this.noticeEl()?.nativeElement;
+    if (!el) return;
+    const observer = new ResizeObserver(() => {
+      if (!this.noticeExpanded()) this.noticeOverflows.set(el.scrollHeight > el.clientHeight + 1);
+    });
+    observer.observe(el);
+    onCleanup(() => observer.disconnect());
+  });
 
   // Holds the per-user `.user-<sessionId>` border rules. Adopted sheets sort after every <link>/<style>
   // sheet, so these rules win over the global `.uk-input { border: ... !important }` regardless of build output order.
