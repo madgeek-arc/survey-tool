@@ -1,11 +1,11 @@
-import { Model } from '../../../../catalogue-ui/domain/dynamic-form-model';
+import { SurveySummary } from '../../../domain/survey';
 
-export function getStatusBadge(model: Model): 'draft' | 'active' | 'closed' {
+export function getStatusBadge(model: SurveySummary): 'draft' | 'active' | 'closed' {
   if (!model.locked) return 'draft';
   return model.active ? 'active' : 'closed';
 }
 
-export function getDaysLeft(model: Model): number | null {
+export function getDaysLeft(model: SurveySummary): number | null {
   const close = model.submissionCloseAt;
   if (!close) return null;
   const diff = new Date(close).getTime() - Date.now();

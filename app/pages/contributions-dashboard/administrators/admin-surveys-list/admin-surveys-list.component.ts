@@ -3,7 +3,7 @@ import { toSignal, takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { AdminSurveysFacade, ResponseCounts } from './admin-surveys.facade';
 import { NotificationSettingsService } from '../../../../services/notification-settings.service';
 import { SurveyModalsService } from '../../../../services/survey-modals.service';
-import { Model } from '../../../../../catalogue-ui/domain/dynamic-form-model';
+import { SurveySummary } from '../../../../domain/survey';
 import { filter, take } from 'rxjs/operators';
 import { Observable } from 'rxjs';
 import { Administrator } from '../../../../domain/userInfo';
@@ -56,8 +56,8 @@ export class AdminSurveysListComponent implements OnInit {
       this.facade.activateAndRefresh(surveyId, closeDate);
     });
 
-    this.modals.confirmEditDates$.pipe(takeUntilDestroyed()).subscribe(({ survey, startDate, closeDate }) => {
-      this.facade.updateDatesAndRefresh(survey, startDate, closeDate);
+    this.modals.confirmEditDates$.pipe(takeUntilDestroyed()).subscribe(({ surveyId, startDate, closeDate }) => {
+      this.facade.updateDatesAndRefresh(surveyId, startDate, closeDate);
     });
   }
 
@@ -97,7 +97,7 @@ export class AdminSurveysListComponent implements OnInit {
     }
   }
 
-  openEditDatesModal(survey: Model): void {
+  openEditDatesModal(survey: SurveySummary): void {
     this.modals.openEditDatesModal(survey);
   }
 }

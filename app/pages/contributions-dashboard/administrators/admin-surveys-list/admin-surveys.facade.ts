@@ -17,10 +17,9 @@ import { StakeholdersService } from '../../../../services/stakeholders.service';
 import { SurveyService } from '../../../../services/survey.service';
 
 import { Paging } from '../../../../../catalogue-ui/domain/paging';
-import { Model } from '../../../../../catalogue-ui/domain/dynamic-form-model';
 import { Administrator } from '../../../../domain/userInfo';
 import { URLParameter } from '../../../../domain/url-parameter';
-import { SurveyInfo } from '../../../../domain/survey';
+import { SurveyInfo, SurveySummary } from '../../../../domain/survey';
 
 export type ResponseCounts = { responded: number; total: number };
 type AnswersMap = Record<string, ResponseCounts | null>;
@@ -84,11 +83,11 @@ export class AdminSurveysFacade {
     switchMap((admin: Administrator) =>
       this.refresh$.pipe(
         startWith(undefined as void), // forces an initial emission of the refresh$ subject.
-        switchMap(() => this.surveyService.getSurveys('type', admin.type))
+        switchMap(() => this.surveyService.getSurveySummaries({ type: admin.type }))
       )
     ),
     shareReplay({ bufferSize: 1, refCount: true })
-  ) as ReturnType<typeof this.surveyService.getSurveys>;
+  ) as ReturnType<typeof this.surveyService.getSurveySummaries>;
 
   /**
    * Aggregated map: { [surveyId]: hasAnswers }
@@ -96,7 +95,7 @@ export class AdminSurveysFacade {
    * - if paging results is empty we return {}
    */
   readonly surveyAnswersMap$ = this.surveys$.pipe(
-    switchMap((paging: Paging<Model> | null) => {
+    switchMap((paging: Paging<SurveySummary> | null) => {
       if (!paging?.results?.length) return of({} as AnswersMap);
 
       // we need current admin id for URL params
@@ -176,12 +175,7 @@ export class AdminSurveysFacade {
   }
 
   activateSurvey$(surveyId: string, closeDate?: string | null) {
-    return this.surveyService.getSurvey(surveyId).pipe(
-      switchMap((model: Model) => {
-        model.active = true;
-        if (closeDate) model.submissionCloseAt = closeDate;
-        return this.surveyService.updateSurvey(surveyId, model);
-      }),
+    return this.surveyService.patchSurvey(surveyId, closeDate ? { active: true, submissionCloseAt: closeDate } : { active: true }).pipe(
       tap(() => this.refresh()),
       catchError(err => {
         throw err;
@@ -199,11 +193,7 @@ export class AdminSurveysFacade {
   }
 
   deactivateSurvey$(surveyId: string) {
-    return this.surveyService.getSurvey(surveyId).pipe(
-      switchMap((model: Model) => {
-        model.active = false;
-        return this.surveyService.updateSurvey(surveyId, model);
-      }),
+    return this.surveyService.patchSurvey(surveyId, { active: false }).pipe(
       tap(() => this.refresh()),
       catchError(err => {
         throw err;
@@ -226,9 +216,8 @@ export class AdminSurveysFacade {
     });
   }
 
-  updateDates$(survey: Model, startDate: string | null, closeDate: string | null) {
-    const updated = Object.assign(new Model(), survey, { submissionStartAt: startDate, submissionCloseAt: closeDate });
-    return this.surveyService.updateSurvey(survey.id, updated).pipe(
+  updateDates$(surveyId: string, startDate: string | null, closeDate: string | null) {
+    return this.surveyService.patchSurvey(surveyId, { submissionStartAt: startDate, submissionCloseAt: closeDate }).pipe(
       tap(() => this.refresh()),
       catchError(err => {
         throw err;
@@ -236,11 +225,11 @@ export class AdminSurveysFacade {
     );
   }
 
-  updateDatesAndRefresh(survey: Model, startDate: string | null, closeDate: string | null): void {
-    this.updateDates$(survey, startDate, closeDate).subscribe({
+  updateDatesAndRefresh(surveyId: string, startDate: string | null, closeDate: string | null): void {
+    this.updateDates$(surveyId, startDate, closeDate).subscribe({
       next: () => {},
       error: (err) => {
-        console.error('Failed to update dates for survey', survey.id, err);
+        console.error('Failed to update dates for survey', surveyId, err);
       }
     });
   }

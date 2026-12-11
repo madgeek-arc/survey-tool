@@ -1,6 +1,6 @@
 import { Injectable, signal } from '@angular/core';
 import { Subject } from 'rxjs';
-import { Model } from '../../catalogue-ui/domain/dynamic-form-model';
+import { SurveySummary } from '../domain/survey';
 
 declare var UIkit: any;
 
@@ -15,7 +15,7 @@ export interface ConfirmReactivateEvent {
 }
 
 export interface ConfirmEditDatesEvent {
-  survey: Model;
+  surveyId: string;
   startDate: string | null;
   closeDate: string | null;
 }
@@ -32,7 +32,7 @@ export class SurveyModalsService {
   readonly activateCloseDate = signal<string | null>(null);
 
   // Edit dates modal state
-  private _selectedSurvey = signal<Model | null>(null);
+  private _editDatesSurveyId = signal<string | null>(null);
   readonly editStartDate = signal<string | null>(null);
   readonly editCloseDate = signal<string | null>(null);
 
@@ -67,15 +67,15 @@ export class SurveyModalsService {
     UIkit.modal('#surveyReactivateModal').hide();
   }
 
-  openEditDatesModal(survey: Model): void {
-    this._selectedSurvey.set(survey);
+  openEditDatesModal(survey: SurveySummary): void {
+    this._editDatesSurveyId.set(survey.id);
     this.editStartDate.set(survey.submissionStartAt?.slice(0, 10) ?? null);
     this.editCloseDate.set(survey.submissionCloseAt?.slice(0, 10) ?? null);
     UIkit.modal('#surveyEditDatesModal').show();
   }
 
   confirmEditDates(): void {
-    this._confirmEditDates$.next({ survey: this._selectedSurvey()!, startDate: this.editStartDate(), closeDate: this.editCloseDate() });
+    this._confirmEditDates$.next({ surveyId: this._editDatesSurveyId()!, startDate: this.editStartDate(), closeDate: this.editCloseDate() });
     UIkit.modal('#surveyEditDatesModal').hide();
   }
 }

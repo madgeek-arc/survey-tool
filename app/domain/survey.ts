@@ -2,8 +2,11 @@ import {Stakeholder, User} from "./userInfo";
 import {Model} from "../../catalogue-ui/domain/dynamic-form-model";
 
 /** A survey as listed, without its sections and fields. */
-export type SurveySummary = Pick<Model, 'id' | 'name' | 'description' | 'type' | 'subType' | 'creationDate' | 'modificationDate'
+export type SurveySummary = Pick<Model, 'id' | 'name' | 'description' | 'type' | 'subType' | 'series' | 'creationDate' | 'modificationDate'
   | 'submissionStartAt' | 'submissionCloseAt' | 'configuration' | 'locked' | 'active'>;
+
+/** The submission settings of a survey to change. */
+export type SurveyPatch = Partial<Pick<Model, 'active' | 'submissionStartAt' | 'submissionCloseAt'>>;
 
 export class SurveyAnswer {
   id: string;

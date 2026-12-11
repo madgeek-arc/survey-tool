@@ -78,7 +78,7 @@ export class MySurveysComponent implements OnInit, OnDestroy{
   getSurveys() {
     this.userService.currentStakeholder.next(this.stakeholder);
     this.loadAnswers();
-    this.surveyService.getSurveySummaries(this.stakeholder.id).pipe(takeUntil(this._destroyed))
+    this.surveyService.getSurveySummaries({stakeholderId: this.stakeholder.id}).pipe(takeUntil(this._destroyed))
       .subscribe(next => {
         this.surveys = next;
         this.currentSurveys.set(next.results.filter(model => model.locked && model.active));

@@ -8,6 +8,7 @@ import {
   SurveyAnswerPublicMetadata,
   SurveyInfo,
   SurveyNotifications,
+  SurveyPatch,
   SurveySummary
 } from "../domain/survey";
 import { Paging } from "../../catalogue-ui/domain/paging";
@@ -48,17 +49,9 @@ export class SurveyService {
     return this.http.put(this.base + `/answers/${answerId}/import/${modelId}`, {});
   }
 
-  getSurveys(type: string, id: string) {
-    let params = new HttpParams();
-    params = params.append(type, id);
-    params = params.append('order', 'desc');
-    params = params.append('sort', 'creationDate');
-    return this.http.get<Paging<Model>>(this.base + `/surveys`, {params});
-  }
-
-  /** The surveys of a stakeholder without their sections. Never send one back in {@link updateSurvey}. */
-  getSurveySummaries(stakeholderId: string) {
-    const params = {stakeholderId, summary: true, order: 'desc', sort: 'creationDate'};
+  /** The surveys of a stakeholder or of a type, without their sections. */
+  getSurveySummaries(filter: { stakeholderId: string } | { type: string }) {
+    const params = {...filter, summary: true, order: 'desc', sort: 'creationDate'};
     return this.http.get<Paging<SurveySummary>>(this.base + `/surveys`, {params});
   }
 
@@ -151,8 +144,9 @@ export class SurveyService {
     return this.http.post(this.base + `/answers/generate/${surveyId}`, {}, this.options);
   }
 
-  updateSurvey(id: string, model: Model) {
-    return this.http.put<Model>(this.base + `/surveys/${id}`, model, this.options);
+  /** Changes only the given fields. A date that is null is cleared. */
+  patchSurvey(id: string, changes: SurveyPatch) {
+    return this.http.patch<Model>(this.base + `/surveys/${id}`, changes, this.options);
   }
 
   getNotificationSettings(surveyType: string) {

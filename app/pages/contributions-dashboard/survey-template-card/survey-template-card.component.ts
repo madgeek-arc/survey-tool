@@ -2,7 +2,7 @@ import { Component, computed, input, output, ChangeDetectionStrategy } from '@an
 import { DatePipe } from '@angular/common';
 import { RouterLink } from '@angular/router';
 import { ReadMoreTextComponent } from '../../../../catalogue-ui/shared/reusable-components/read-more.component';
-import { Model } from '../../../../catalogue-ui/domain/dynamic-form-model';
+import { SurveySummary } from '../../../domain/survey';
 import { getStatusBadge, getDaysLeft, getResponsePercent } from './survey-card.utils';
 
 export type SurveyCategory = 'draft' | 'current' | 'previous';
@@ -16,7 +16,7 @@ export type ResponseCounts = { responded: number; total: number };
   imports: [RouterLink, DatePipe, ReadMoreTextComponent]
 })
 export class SurveyTemplateCardComponent {
-  readonly survey = input.required<Model>();
+  readonly survey = input.required<SurveySummary>();
   readonly category = input.required<SurveyCategory>();
   /** undefined = still loading; null = API error; object = loaded */
   readonly responses = input<ResponseCounts | null | undefined>(undefined);
@@ -27,7 +27,7 @@ export class SurveyTemplateCardComponent {
   readonly activate = output<string>();
   readonly deactivate = output<string>();
   readonly generate = output<string>();
-  readonly editDates = output<Model>();
+  readonly editDates = output<SurveySummary>();
   readonly openNotifications = output<void>();
 
   readonly statusBadge = computed(() => getStatusBadge(this.survey()));
