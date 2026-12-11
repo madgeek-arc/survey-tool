@@ -2,8 +2,8 @@ import { Injectable, OnDestroy } from "@angular/core";
 import { environment } from "../../../environments/environment";
 import { HttpClient } from "@angular/common/http";
 import { Administrator, Coordinator, GroupMembers, Profile, Settings, Stakeholder, User, UserInfo } from "../domain/userInfo";
-import { BehaviorSubject, Subject } from "rxjs";
-import { takeUntil } from "rxjs/operators";
+import { BehaviorSubject, Observable, Subject } from "rxjs";
+import { finalize, shareReplay, takeUntil } from "rxjs/operators";
 
 @Injectable()
 export class UserService implements OnDestroy {
@@ -11,6 +11,7 @@ export class UserService implements OnDestroy {
   private _destroyed: Subject<boolean> = new Subject();
   private userInfoChangeSubject = new BehaviorSubject<UserInfo>(null);
   private currentUserInfo: UserInfo = null;
+  private pendingUserInfo: Observable<UserInfo> = null;
   private readonly intervalId = null;
 
   options = {withCredentials: true};
@@ -62,11 +63,27 @@ export class UserService implements OnDestroy {
     this.currentCoordinator.next(null);
   }
 
-  getUserInfo() {
-    return this.http.get<UserInfo>(this.base + '/user/info');
+  /** Requests the user info, or joins the request already in progress. */
+  getUserInfo(): Observable<UserInfo> {
+    if (!this.pendingUserInfo) {
+      const request: Observable<UserInfo> = this.http.get<UserInfo>(this.base + '/user/info').pipe(
+        finalize(() => {
+          if (this.pendingUserInfo === request) this.pendingUserInfo = null;
+        }),
+        shareReplay({bufferSize: 1, refCount: true})
+      );
+      this.pendingUserInfo = request;
+    }
+    return this.pendingUserInfo;
   }
 
+  /** Always sends a new request, since one already in progress may predate the change that asks for the update. */
   updateUserInfo() {
+    this.pendingUserInfo = null;
+    this.loadUserInfo();
+  }
+
+  private loadUserInfo() {
     this.getUserInfo().pipe(takeUntil(this._destroyed)).subscribe({
       next: value => this.setUserInfo(value),
       error: err => {
@@ -78,7 +95,7 @@ export class UserService implements OnDestroy {
 
   getUserObservable() {
     if (!this.currentUserInfo) {
-      this.updateUserInfo();
+      this.loadUserInfo();
     }
 
     return this.userInfoChangeSubject.asObservable();
