@@ -1,4 +1,9 @@
 import {Stakeholder, User} from "./userInfo";
+import {Model} from "../../catalogue-ui/domain/dynamic-form-model";
+
+/** A survey as listed, without its sections and fields. */
+export type SurveySummary = Pick<Model, 'id' | 'name' | 'description' | 'type' | 'subType' | 'creationDate' | 'modificationDate'
+  | 'submissionStartAt' | 'submissionCloseAt' | 'configuration' | 'locked' | 'active'>;
 
 export class SurveyAnswer {
   id: string;

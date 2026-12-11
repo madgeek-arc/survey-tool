@@ -116,13 +116,13 @@
   </div>
 
   <!-- Footer -->
-  @if (permissions()) {
+  @if (surveyInfo() && permission()) {
     <div class="uk-card-footer uk-flex uk-flex-between uk-flex-middle">
       <div class="uk-flex uk-flex-middle">
         <a [routerLink]="['./', survey().id, 'answer', 'view']" class="uk-button eos-btn--neutral">
           <span class="material-symbols-outlined">visibility</span>View
         </a>
-        <a [routerLink]="['./', surveyAnswer().surveyId, surveyAnswer().id, 'history']" class="uk-button eos-btn--neutral">
+        <a [routerLink]="['./', survey().id, surveyInfo().surveyAnswerId, 'history']" class="uk-button eos-btn--neutral">
           <span class="material-symbols-outlined">manage_history</span>History
         </a>
         @if (checkForPermission('manage') && survey().configuration?.prefillable) {
@@ -132,7 +132,7 @@
         }
       </div>
       <div class="uk-flex uk-flex-middle" style="gap: 8px">
-        @if (!surveyAnswer().validated && checkForPermission('write')) {
+        @if (!surveyInfo().validated && checkForPermission('write')) {
           <a [routerLink]="['./', survey().id, 'answer']" class="uk-button uk-button-secondary uk-button-small uk-flex uk-flex-middle">
             <span class="material-symbols-outlined" style="font-size: 16px">edit</span>Edit answers
           </a>
@@ -140,9 +140,9 @@
         @if (checkForPermission('manage')) {
           <button type="button" class="uk-button uk-button-primary uk-button-small uk-flex uk-flex-middle"
                   style="gap: 6px"
-                  (click)="changeValidStatus(surveyAnswer().id, surveyAnswer().validated)">
-            <span class="material-symbols-outlined" style="font-size: 16px">{{ surveyAnswer().validated ? 'lock_open' : 'task_alt' }}</span>
-            {{ surveyAnswer().validated ? 'Open' : 'Validate & publish' }}
+                  (click)="changeValidStatus()">
+            <span class="material-symbols-outlined" style="font-size: 16px">{{ surveyInfo().validated ? 'lock_open' : 'task_alt' }}</span>
+            {{ surveyInfo().validated ? 'Open' : 'Validate & publish' }}
           </button>
         }
       </div>

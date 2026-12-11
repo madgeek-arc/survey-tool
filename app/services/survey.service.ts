@@ -7,7 +7,8 @@ import {
   SurveyAnswer,
   SurveyAnswerPublicMetadata,
   SurveyInfo,
-  SurveyNotifications
+  SurveyNotifications,
+  SurveySummary
 } from "../domain/survey";
 import { Paging } from "../../catalogue-ui/domain/paging";
 import { GroupMembers } from "../domain/userInfo";
@@ -53,6 +54,12 @@ export class SurveyService {
     params = params.append('order', 'desc');
     params = params.append('sort', 'creationDate');
     return this.http.get<Paging<Model>>(this.base + `/surveys`, {params});
+  }
+
+  /** The surveys of a stakeholder without their sections. Never send one back in {@link updateSurvey}. */
+  getSurveySummaries(stakeholderId: string) {
+    const params = {stakeholderId, summary: true, order: 'desc', sort: 'creationDate'};
+    return this.http.get<Paging<SurveySummary>>(this.base + `/surveys`, {params});
   }
 
   getSurvey(surveyId: string) {
@@ -117,8 +124,10 @@ export class SurveyService {
     return this.http.get<Paging<SurveyInfo>>(this.base + `/answers/info`, {params: searchQuery});
   }
 
+  /** The answers of a stakeholder, latest first. */
   getSurveyInfoByGroup(groupId: string) {
-    return this.http.get<Paging<SurveyInfo>>(this.base + `/answers/info?groupId=${groupId}&stakeholderId=${groupId}&quantity=100`, this.options);
+    const params = {groupId, stakeholderId: groupId, quantity: 100, facets: false, order: 'desc', sort: 'creationDate'};
+    return this.http.get<Paging<SurveyInfo>>(this.base + `/answers/info`, {...this.options, params});
   }
 
   exportToCsv(surveyId: string) {
