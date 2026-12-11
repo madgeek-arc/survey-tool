@@ -49,6 +49,15 @@ describe.each([
     subscription.unsubscribe();
   });
 
+  it('are those of the group requested when the saved group cannot be read', () => {
+    sessionStorage.setItem(storageKey, '{not json');
+    const subscription = facade.surveys$.subscribe();
+
+    expect(getGroup).toHaveBeenCalledExactlyOnceWith('a');
+    expect(surveyService.getSurveySummaries).toHaveBeenCalledExactlyOnceWith({ type: 'type of a' });
+    subscription.unsubscribe();
+  });
+
   it('get their answer counts in one request', () => {
     const counts = vi.fn();
     const subscription = facade.surveyAnswersMap$.subscribe(counts);

@@ -85,6 +85,8 @@ export class UserService implements OnDestroy {
   }
 
   private loadUserInfo() {
+    // An older answer could otherwise arrive last and replace the newer one
+    this.userInfoLoad?.unsubscribe();
     this.userInfoLoad = this.getUserInfo().pipe(takeUntil(this._destroyed)).subscribe({
       next: value => this.setUserInfo(value),
       error: err => {

@@ -41,6 +41,17 @@ describe('UserService', () => {
     expect(received).toEqual([null, info]);
   });
 
+  it('keeps the user info of an update when an older request answers later', () => {
+    service.getUserObservable().subscribe();
+    service.updateUserInfo();
+    const [older, newer] = http.match(isUserInfo);
+
+    const updated = Object.assign(new UserInfo(), {admin: true});
+    newer.flush(updated);
+    expect(older.cancelled).toBe(true);
+    expect(service.getCurrentUserInfo()).toEqual(updated);
+  });
+
   it('does not keep the user info once the request has completed', () => {
     service.getUserInfo().subscribe();
     http.expectOne(isUserInfo).flush(new UserInfo());

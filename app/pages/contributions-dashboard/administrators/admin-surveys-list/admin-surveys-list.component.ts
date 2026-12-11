@@ -1,10 +1,10 @@
-import { Component, computed, inject, signal, OnInit, ChangeDetectionStrategy } from '@angular/core';
+import { Component, computed, DestroyRef, inject, signal, OnInit, ChangeDetectionStrategy } from '@angular/core';
 import { toSignal, takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { AdminSurveysFacade } from './admin-surveys.facade';
 import { NotificationSettingsService } from '../../../../services/notification-settings.service';
 import { SurveyModalsService } from '../../../../services/survey-modals.service';
 import { ResponseCounts, SurveySummary } from '../../../../domain/survey';
-import { filter, take } from 'rxjs/operators';
+import { distinctUntilChanged, filter, map } from 'rxjs/operators';
 import { Observable } from 'rxjs';
 import { Administrator } from '../../../../domain/userInfo';
 import { SidebarMobileToggleComponent } from '../../../../shared/dashboard-side-menu/mobile-toggle/sidebar-mobile-toggle.component';
@@ -34,6 +34,7 @@ import { SurveyModalsComponent } from '../../survey-modals/survey-modals.compone
 export class AdminSurveysListComponent implements OnInit {
   private readonly facade = inject(AdminSurveysFacade);
   protected readonly notifSettings = inject(NotificationSettingsService);
+  private readonly destroyRef = inject(DestroyRef);
   protected readonly modals = inject(SurveyModalsService);
 
   readonly administrator = toSignal(this.facade.administrator$, { initialValue: null });
@@ -64,9 +65,11 @@ export class AdminSurveysListComponent implements OnInit {
 
   ngOnInit(): void {
     (this.facade.administrator$ as Observable<Administrator>).pipe(
-      filter(c => !!c?.type),
-      take(1)
-    ).subscribe(c => this.notifSettings.initialize(c.type));
+      map(c => c?.type),
+      filter(Boolean),
+      distinctUntilChanged(),
+      takeUntilDestroyed(this.destroyRef)
+    ).subscribe(type => this.notifSettings.initialize(type));
   }
 
   openNotificationSettings(): void {

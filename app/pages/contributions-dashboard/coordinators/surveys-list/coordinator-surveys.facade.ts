@@ -37,7 +37,7 @@ export class CoordinatorSurveysFacade {
     filter(Boolean),
     distinctUntilChanged(),
     switchMap(id => {
-      const stored: Coordinator | null = JSON.parse(sessionStorage.getItem('currentCoordinator'));
+      const stored = readStored<Coordinator>('currentCoordinator');
       if (stored?.id === id) return of(stored);
       return this.stakeholdersService.getCoordinatorById(id).pipe(
         catchError(err => {
@@ -154,5 +154,14 @@ export class CoordinatorSurveysFacade {
         console.error('Failed to update dates for survey', surveyId, err);
       }
     });
+  }
+}
+
+/** The group saved in the session, or null if there is none or it cannot be read */
+function readStored<T>(key: string): T | null {
+  try {
+    return JSON.parse(sessionStorage.getItem(key));
+  } catch {
+    return null;
   }
 }

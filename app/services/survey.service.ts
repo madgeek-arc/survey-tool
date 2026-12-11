@@ -152,7 +152,7 @@ export class SurveyService {
 
   /** Changes only the given fields. A date that is null is cleared. */
   patchSurvey(id: string, changes: SurveyPatch) {
-    return this.http.patch<Model>(this.base + `/surveys/${id}`, changes, this.options);
+    return this.http.patch<SurveySummary>(this.base + `/surveys/${id}`, changes, this.options);
   }
 
   getNotificationSettings(surveyType: string) {

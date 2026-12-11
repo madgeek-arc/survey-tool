@@ -38,7 +38,7 @@ export class AdminSurveysFacade {
     filter(Boolean),
     distinctUntilChanged(),
     switchMap(id => {
-      const stored: Administrator | null = JSON.parse(sessionStorage.getItem('currentAdministrator'));
+      const stored = readStored<Administrator>('currentAdministrator');
       if (stored?.id === id) return of(stored);
       return this.stakeholdersService.getAdministratorById(id).pipe(
         catchError(err => {
@@ -177,5 +177,14 @@ export class AdminSurveysFacade {
         console.error('Failed to update dates for survey', surveyId, err);
       }
     });
+  }
+}
+
+/** The group saved in the session, or null if there is none or it cannot be read */
+function readStored<T>(key: string): T | null {
+  try {
+    return JSON.parse(sessionStorage.getItem(key));
+  } catch {
+    return null;
   }
 }
