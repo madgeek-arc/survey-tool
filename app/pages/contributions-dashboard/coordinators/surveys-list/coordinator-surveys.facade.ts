@@ -97,7 +97,8 @@ export class CoordinatorSurveysFacade {
           const calls = paging.results.map(model => {
             const params: URLParameter[] = [
               { key: 'groupId', values: [coordinator.id] },
-              { key: 'surveyId', values: [model.id] }
+              { key: 'surveyId', values: [model.id] },
+              { key: 'quantity', values: ['1000']}
             ];
 
             return this.surveyService.getSurveyEntries(params).pipe(
