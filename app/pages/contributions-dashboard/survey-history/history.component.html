@@ -54,11 +54,11 @@
   </div>
 
 </div>
-@if (!hide()) {
+@if (!comparedAnswers()) {
   <div class="history-content">
     <div style="min-height: 90vh;">
       <app-compare-surveys [model]="model()" [payloadA]="surveyAnswerA()" [payloadB]="null" [tabsHeader]="tabsHeader"
-        [entryA]="selectedEntries()[0]" [entryB]="null">
+        [entryA]="null" [entryB]="null">
         <div class="form-top-section uk-flex uk-flex-middle">
           <!--          <a [routerLink]="['/contributions/'+ currentStakeholderId +'/mySurveys']" class="uk-margin-small-right" title="Back">-->
           <a [routerLink]="['../../../']" class="uk-margin-small-right" title="Back">
@@ -86,11 +86,13 @@
 }
 
 <!--Compare Modal-->
-<div id="modal-full" class="uk-modal-full" uk-modal>
+<div id="modal-full" class="uk-modal-full" uk-modal (hide)="closeComparison($event)">
   <div class="uk-modal-dialog" style="min-height: 100vh">
-    <button class="uk-modal-close-full uk-close-large uk-padding-small" type="button" (click)="showHistoryContent()" uk-close></button>
-    <app-compare-surveys [model]="model()" [payloadA]="surveyAnswerA()" [payloadB]="surveyAnswerB()" [tabsHeader]="tabsHeader"
-      [entryA]="selectedEntries()[0]" [entryB]="selectedEntries()[1]">
-    </app-compare-surveys>
+    <button class="uk-modal-close-full uk-close-large uk-padding-small" type="button" uk-close></button>
+    @if (comparedAnswers(); as answers) {
+      <app-compare-surveys [model]="model()" [payloadA]="answers[0]" [payloadB]="answers[1]" [tabsHeader]="tabsHeader"
+        [entryA]="selectedEntries()[0]" [entryB]="selectedEntries()[1]">
+      </app-compare-surveys>
+    }
   </div>
 </div>

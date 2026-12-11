@@ -31,13 +31,13 @@ export class HistoryComponent implements OnInit {
 
   model = signal<Model>(null);
   surveyAnswerA = signal<SurveyAnswer>(null);
-  surveyAnswerB = signal<SurveyAnswer>(null);
+  /** The older and the newer of the compared answers, while the comparison is open */
+  comparedAnswers = signal<[SurveyAnswer, SurveyAnswer] | null>(null);
   tabsHeader = 'Sections';
 
   currentStakeholderId = null;
 
   loading = signal(false);
-  hide = signal(false);
 
   ngOnInit() {
     this.loading.set(true);
@@ -105,8 +105,6 @@ export class HistoryComponent implements OnInit {
 
   showComparison() {
     this.loading.set(true);
-    this.surveyAnswerA.set(null);
-    this.surveyAnswerB.set(null);
     this.selectedEntries.update(entries => [...entries].sort((a, b) => a.time - b.time));
     zip(
       this.surveyService.getAnswerWithVersion(this.surveyAnswerId, this.selectedEntries()[0].version),
@@ -114,11 +112,8 @@ export class HistoryComponent implements OnInit {
       // this.surveyService.getSurvey(this.surveyId)
     ).subscribe(
       next => {
-        this.surveyAnswerA.set(next[0]);
-        this.surveyAnswerB.set(next[1]);
-
+        this.comparedAnswers.set(next);
         UIkit.modal('#modal-full').show();
-        this.hide.set(true);
         this.loading.set(false);
       },
       error => {console.log(error)},
@@ -136,7 +131,10 @@ export class HistoryComponent implements OnInit {
     )
   }
 
-  showHistoryContent() {
-    this.hide.set(false);
+  closeComparison(event: Event) {
+    // Tabs inside the modal also send this event, and it bubbles
+    if (event.target === event.currentTarget) {
+      this.comparedAnswers.set(null);
+    }
   }
 }
