@@ -47,6 +47,7 @@ export class SurveyFormComponent implements OnInit, OnDestroy {
   subType = signal<string>(undefined);
   surveyAnswer = signal<SurveyAnswer>(null);
   activeUsers = signal<UserActivity[]>([]);
+  readonly liveEditingRefused = this.wsService.refused;
   userInfo = signal<UserInfo>(null);
   tabsHeader: string = null;
   mandatoryFieldsText: string = 'Fields with (*) are mandatory and must be completed in order for the survey to be validated.';

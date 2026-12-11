@@ -6,11 +6,12 @@
     @if (ready()) {
       <div class="uk-section-default" style="min-height: 90vh;">
         <div>
-          <app-survey [payload]="surveyAnswer()" [model]="survey()" [tabsHeader]="tabsHeader" [downloadPDF]="downloadPDF"
+          <app-survey #surveyForm [payload]="surveyAnswer()" [model]="survey()" [tabsHeader]="tabsHeader" [downloadPDF]="downloadPDF"
                       [mandatoryFieldsText]="mandatoryFieldsText" [subType]="subType()" [enableWebsocket]="true"
                       [enableCommenting]="true" [userId]="userInfo()?.user?.email"
                       [successMessage]="successMessage()" [errorMessage]="errorMessage()"
-                      (submitForm)="submitForm($event)" (valid)="validateSurveyAnswer($event)">
+                      (submitForm)="submitForm($event)" (valid)="validateSurveyAnswer($event)"
+                      (rendered)="addClass(activeUsers())">
 
             @if (survey()) {
               <div class="form-top-section uk-flex uk-flex-middle">
@@ -25,13 +26,15 @@
             @if (survey()) {
               <div class="form-actions-section uk-flex uk-flex-middle">
                 @if (!freeView()) {
-                  @if (activeUsers() === null) {
+                  @if (liveEditingRefused()) {
+                    <span class="uk-text-small uk-text-warning uk-margin-small-right">Live editing is off. Reload the page to reconnect.</span>
+                  } @else if (activeUsers() === null) {
                     <div class="uk-margin-small-right">
                       <div data-uk-spinner></div>
                     </div>
                   } @else {
                     <div id="concurrentEdit" class="uk-margin-small-right">
-                      @for (user of activeUsers(); track user) {
+                      @for (user of activeUsers(); track user.sessionId) {
                         <a [id]="user.sessionId" class="uk-icon" aria-expanded="false">
                           <svg height="42" width="42">
                             <circle cx="21" cy="21" r="18" stroke-width="1" [attr.fill]="user.color"></circle>
@@ -49,7 +52,7 @@
                   }
                 }
                 @if (validate()) {
-                  <button class="uk-button uk-button-primary" (click)="child.validateForm()">
+                  <button class="uk-button uk-button-primary" [disabled]="!surveyForm.fullyRendered()" (click)="child.validateForm()">
                     Validate
                   </button>
                 }
@@ -72,7 +75,7 @@
             <div class="form-action-bar titleAndActionsBar uk-flex uk-flex-right">
               <div>
                 @if (!readonly()) {
-                  <button class="uk-button uk-button-secondary uk-margin-left" (click)="child.parentSubmit()">
+                  <button class="uk-button uk-button-secondary uk-margin-left" [disabled]="!surveyForm.fullyRendered()" (click)="child.parentSubmit()">
                     Save
                   </button>
                 }
