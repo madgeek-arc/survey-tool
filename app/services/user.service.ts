@@ -2,7 +2,7 @@ import { Injectable, OnDestroy } from "@angular/core";
 import { environment } from "../../../environments/environment";
 import { HttpClient } from "@angular/common/http";
 import { Administrator, Coordinator, GroupMembers, Profile, Settings, Stakeholder, User, UserInfo } from "../domain/userInfo";
-import { BehaviorSubject, Observable, Subject } from "rxjs";
+import { BehaviorSubject, Observable, Subject, Subscription } from "rxjs";
 import { finalize, shareReplay, takeUntil } from "rxjs/operators";
 
 @Injectable()
@@ -12,6 +12,7 @@ export class UserService implements OnDestroy {
   private userInfoChangeSubject = new BehaviorSubject<UserInfo>(null);
   private currentUserInfo: UserInfo = null;
   private pendingUserInfo: Observable<UserInfo> = null;
+  private userInfoLoad: Subscription = null;
   private readonly intervalId = null;
 
   options = {withCredentials: true};
@@ -84,7 +85,7 @@ export class UserService implements OnDestroy {
   }
 
   private loadUserInfo() {
-    this.getUserInfo().pipe(takeUntil(this._destroyed)).subscribe({
+    this.userInfoLoad = this.getUserInfo().pipe(takeUntil(this._destroyed)).subscribe({
       next: value => this.setUserInfo(value),
       error: err => {
         console.error(err);
@@ -94,7 +95,8 @@ export class UserService implements OnDestroy {
   }
 
   getUserObservable() {
-    if (!this.currentUserInfo) {
+    // A load already in progress emits to every subscriber
+    if (!this.currentUserInfo && (!this.userInfoLoad || this.userInfoLoad.closed)) {
       this.loadUserInfo();
     }
 

@@ -37,7 +37,6 @@ export class NewCoordinatorComponent implements OnInit {
   selectedMemberId: string;
   errorMessage = signal<string>(undefined);
 
-  private administratorId: string;
   coordinatorType: string;
   coordinatorId: string;
 
@@ -58,7 +57,6 @@ export class NewCoordinatorComponent implements OnInit {
     this.route.params.pipe(takeUntilDestroyed(this.destroyRef)).subscribe(params => {
       let id = params['id'];
         if (id) {
-          this.administratorId = id;
           this.initAdminGroup(id);
         }
 
@@ -66,21 +64,10 @@ export class NewCoordinatorComponent implements OnInit {
           this.route.parent.params.pipe(takeUntilDestroyed(this.destroyRef)).subscribe(parentParams => {
             id = parentParams['id'];
             if (id) {
-              this.administratorId = id;
               this.initAdminGroup(id);
             }
           })
         }
-
-        this.stakeholdersService.getAdministrators(this.administratorId).pipe(takeUntilDestroyed(this.destroyRef))
-          .subscribe({
-            next: admin => {
-              this.administrator = admin;
-              this.coordinatorType = admin.type;
-              this.loadCoordinatorMembers();
-            },
-            error: () => this.errorMessage.set('Failed to load administrator')
-          });
       });
   }
 

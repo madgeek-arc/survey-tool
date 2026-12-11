@@ -30,6 +30,17 @@ describe('UserService', () => {
     expect(service.getCurrentUserInfo()).toEqual(info);
   });
 
+  it('emits the user info once when several subscribers wait for it', () => {
+    const received: UserInfo[] = [];
+    service.getUserObservable().subscribe(info => received.push(info));
+    service.getUserObservable().subscribe();
+
+    const info = new UserInfo();
+    http.expectOne(isUserInfo).flush(info);
+
+    expect(received).toEqual([null, info]);
+  });
+
   it('does not keep the user info once the request has completed', () => {
     service.getUserInfo().subscribe();
     http.expectOne(isUserInfo).flush(new UserInfo());
