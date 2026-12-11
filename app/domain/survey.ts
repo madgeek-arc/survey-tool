@@ -8,6 +8,9 @@ export type SurveySummary = Pick<Model, 'id' | 'name' | 'description' | 'type' |
 /** The submission settings of a survey to change. */
 export type SurveyPatch = Partial<Pick<Model, 'active' | 'submissionStartAt' | 'submissionCloseAt'>>;
 
+/** The answers of a survey, and how many of them are validated or published. */
+export type ResponseCounts = { responded: number; total: number };
+
 export class SurveyAnswer {
   id: string;
   surveyId: string;

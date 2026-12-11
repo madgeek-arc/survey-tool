@@ -1,9 +1,9 @@
 import { Component, computed, inject, signal, OnInit, ChangeDetectionStrategy } from '@angular/core';
 import { toSignal, takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { AdminSurveysFacade, ResponseCounts } from './admin-surveys.facade';
+import { AdminSurveysFacade } from './admin-surveys.facade';
 import { NotificationSettingsService } from '../../../../services/notification-settings.service';
 import { SurveyModalsService } from '../../../../services/survey-modals.service';
-import { SurveySummary } from '../../../../domain/survey';
+import { ResponseCounts, SurveySummary } from '../../../../domain/survey';
 import { filter, take } from 'rxjs/operators';
 import { Observable } from 'rxjs';
 import { Administrator } from '../../../../domain/userInfo';
@@ -20,6 +20,7 @@ import { SurveyModalsComponent } from '../../survey-modals/survey-modals.compone
   templateUrl: 'admin-surveys-list.component.html',
   standalone: true,
   changeDetection: ChangeDetectionStrategy.OnPush,
+  providers: [AdminSurveysFacade],
   imports: [
     SidebarMobileToggleComponent,
     PageContentComponent,
@@ -37,7 +38,7 @@ export class AdminSurveysListComponent implements OnInit {
 
   readonly administrator = toSignal(this.facade.administrator$, { initialValue: null });
   readonly surveys = toSignal(this.facade.surveys$, { initialValue: null });
-  readonly surveyAnswersMap = toSignal(this.facade.surveyAnswersMap$, { initialValue: {} as Record<string, ResponseCounts | null> });
+  readonly surveyAnswersMap = toSignal(this.facade.surveyAnswersMap$, { initialValue: {} as Record<string, ResponseCounts> });
 
   readonly draftSurveys = computed(() => this.surveys()?.results?.filter(s => !s.locked) ?? []);
   readonly currentSurveys = computed(() => this.surveys()?.results?.filter(s => s.locked && s.active) ?? []);

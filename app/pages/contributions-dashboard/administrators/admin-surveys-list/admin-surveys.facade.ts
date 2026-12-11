@@ -1,30 +1,28 @@
 import { inject, Injectable, signal } from '@angular/core';
 import { ActivatedRoute } from '@angular/router';
-import { Subject, forkJoin, of } from 'rxjs';
+import { EMPTY, Subject, of } from 'rxjs';
 import {
+  distinctUntilChanged,
   filter,
   map,
   shareReplay,
   startWith,
   switchMap,
   tap,
-  catchError, take,
-  finalize
+  catchError,
+  finalize,
+  withLatestFrom
 } from 'rxjs/operators';
 
 import { UserService } from '../../../../services/user.service';
 import { StakeholdersService } from '../../../../services/stakeholders.service';
 import { SurveyService } from '../../../../services/survey.service';
 
-import { Paging } from '../../../../../catalogue-ui/domain/paging';
 import { Administrator } from '../../../../domain/userInfo';
-import { URLParameter } from '../../../../domain/url-parameter';
-import { SurveyInfo, SurveySummary } from '../../../../domain/survey';
+import { ResponseCounts } from '../../../../domain/survey';
 
-export type ResponseCounts = { responded: number; total: number };
-type AnswersMap = Record<string, ResponseCounts | null>;
-
-@Injectable({ providedIn: 'root' })
+/** Provided by the page, so that it reads the page's route. */
+@Injectable()
 export class AdminSurveysFacade {
   private userService = inject(UserService);
   private route = inject(ActivatedRoute);
@@ -34,43 +32,22 @@ export class AdminSurveysFacade {
   /** Trigger a refresh of surveys (and survey-answer aggregation) */
   private readonly refresh$ = new Subject<void>();
 
-  /**
-   * Administrator stream:
-   * - prefer currentAdministrator from userService or session storage
-   * - fallback to route param id -> fetch admin and set currentAdministrator
-   */
-  readonly administrator$ = this.userService.currentAdministrator.pipe(
-    switchMap((admin: Administrator) => {
-      if (admin) return of(admin);
-
-      // Try sessionStorage
-      const stored = sessionStorage.getItem('currentAdministrator');
-      if (stored) {
-        try {
-          const parsed: Administrator = JSON.parse(stored);
-
-          // hydrate service so the rest of the app stays consistent
-          this.userService.changeCurrentAdministrator(parsed);
-
-          return of(parsed);
-        } catch {
-          // corrupted storage, ignore it
-          sessionStorage.removeItem('currentAdministrator');
-        }
-      }
-
-      // if current admin not present, try route param id
-      return this.route.params.pipe(
-        map(params => params['id']),
-        filter(Boolean),
-        switchMap((id: string) =>
-          this.stakeholdersService.getAdministratorById(id).pipe(
-            tap(found => this.userService.changeCurrentAdministrator(found))
-          )
-        )
+  /** The administrator of the page's address */
+  readonly administrator$ = this.route.params.pipe(
+    map(params => params['id'] as string),
+    filter(Boolean),
+    distinctUntilChanged(),
+    switchMap(id => {
+      const stored: Administrator | null = JSON.parse(sessionStorage.getItem('currentAdministrator'));
+      if (stored?.id === id) return of(stored);
+      return this.stakeholdersService.getAdministratorById(id).pipe(
+        catchError(err => {
+          console.error('Failed to load administrator', id, err);
+          return EMPTY;
+        })
       );
     }),
-    // Use refCount: true when the stream must die when the component dies, else the stream lives as long as the app.
+    tap(administrator => this.userService.changeCurrentAdministrator(administrator)),
     shareReplay({ bufferSize: 1, refCount: true })
   );
 
@@ -89,50 +66,18 @@ export class AdminSurveysFacade {
     shareReplay({ bufferSize: 1, refCount: true })
   ) as ReturnType<typeof this.surveyService.getSurveySummaries>;
 
-  /**
-   * Aggregated map: { [surveyId]: hasAnswers }
-   * - a single stream using forkJoin to avoid leaving N open subscriptions
-   * - if paging results is empty we return {}
-   */
+  /** The answer counts by survey id. Empty if they could not be loaded. */
   readonly surveyAnswersMap$ = this.surveys$.pipe(
-    switchMap((paging: Paging<SurveySummary> | null) => {
-      if (!paging?.results?.length) return of({} as AnswersMap);
-
-      // we need current admin id for URL params
-      // use the latest value from administrator$ (safe because paging exists only after admin)
-      return this.administrator$.pipe(
-        take(1),
-        switchMap(admin => {
-          const calls = paging.results.map(model => {
-            const params: URLParameter[] = [
-              { key: 'groupId', values: [admin.id] },
-              { key: 'surveyId', values: [model.id] },
-              { key: 'quantity', values: ['1000'] },
-            ];
-
-            return this.surveyService.getSurveyEntries(params).pipe(
-              map((res: Paging<SurveyInfo>) => ({
-                id: model.id,
-                counts: res ? {
-                  responded: res.results?.filter(s => s.validated || s.published).length ?? 0,
-                  total: res.total ?? 0
-                } : null
-              })),
-              catchError(() => of({ id: model.id, counts: null as ResponseCounts | null }))
-            );
-          });
-
-          return forkJoin(calls).pipe(
-            map(results =>
-              results.reduce((acc, cur) => {
-                acc[cur.id] = cur.counts;
-                return acc;
-              }, {} as AnswersMap)
-            )
-          );
-        })
-      );
-    }),
+    withLatestFrom(this.administrator$),
+    switchMap(([surveys, administrator]) => this.surveyService.getAnswerCounts(administrator.id).pipe(
+      map(counts => Object.fromEntries(
+        (surveys?.results ?? []).map(survey => [survey.id, counts[survey.id] ?? { responded: 0, total: 0 }])
+      ) as Record<string, ResponseCounts>),
+      catchError(err => {
+        console.error('Failed to load the answer counts', err);
+        return of({} as Record<string, ResponseCounts>);
+      })
+    )),
     shareReplay({ bufferSize: 1, refCount: true })
   );
 

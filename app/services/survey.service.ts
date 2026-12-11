@@ -8,6 +8,7 @@ import {
   SurveyAnswerPublicMetadata,
   SurveyInfo,
   SurveyNotifications,
+  ResponseCounts,
   SurveyPatch,
   SurveySummary
 } from "../domain/survey";
@@ -115,6 +116,11 @@ export class SurveyService {
     searchQuery.delete('to');
 
     return this.http.get<Paging<SurveyInfo>>(this.base + `/answers/info`, {params: searchQuery});
+  }
+
+  /** The answer counts of the surveys of a coordinator's or administrator's type, by survey id. Surveys without answers are missing. */
+  getAnswerCounts(groupId: string) {
+    return this.http.get<Record<string, ResponseCounts>>(this.base + `/answers/counts`, {params: {groupId}});
   }
 
   /** The answers of a stakeholder, latest first. */

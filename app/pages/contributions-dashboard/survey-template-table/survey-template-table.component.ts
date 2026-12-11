@@ -1,8 +1,7 @@
 import { Component, input, output, ChangeDetectionStrategy } from '@angular/core';
 import { DatePipe } from '@angular/common';
 import { RouterLink } from '@angular/router';
-import { SurveySummary } from '../../../domain/survey';
-import { ResponseCounts } from '../survey-template-card/survey-template-card.component';
+import { ResponseCounts, SurveySummary } from '../../../domain/survey';
 import { getStatusBadge, getDaysLeft, getResponsePercent } from '../survey-template-card/survey-card.utils';
 
 @Component({

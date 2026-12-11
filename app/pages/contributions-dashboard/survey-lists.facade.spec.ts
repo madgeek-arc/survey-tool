@@ -1,7 +1,7 @@
 import { Type } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { ActivatedRoute } from '@angular/router';
-import { of } from 'rxjs';
+import { BehaviorSubject, of, throwError } from 'rxjs';
 import { StakeholdersService } from '../../services/stakeholders.service';
 import { SurveyService } from '../../services/survey.service';
 import { UserService } from '../../services/user.service';
@@ -9,33 +9,62 @@ import { AdminSurveysFacade } from './administrators/admin-surveys-list/admin-su
 import { CoordinatorSurveysFacade } from './coordinators/surveys-list/coordinator-surveys.facade';
 
 describe.each([
-  ['administrator', AdminSurveysFacade as Type<AdminSurveysFacade | CoordinatorSurveysFacade>],
-  ['coordinator', CoordinatorSurveysFacade as Type<AdminSurveysFacade | CoordinatorSurveysFacade>],
-])('surveys of a %s', (_name, type) => {
-  const group = of({ id: 'group', type: 'type' });
+  ['administrator', 'currentAdministrator', AdminSurveysFacade as Type<AdminSurveysFacade | CoordinatorSurveysFacade>],
+  ['coordinator', 'currentCoordinator', CoordinatorSurveysFacade as Type<AdminSurveysFacade | CoordinatorSurveysFacade>],
+])('surveys of a %s', (_name, storageKey, type) => {
+  const getGroup = vi.fn((id: string) => of({ id, type: `type of ${id}` }));
+  const changeGroup = vi.fn();
   const surveyService = {
-    getSurveySummaries: vi.fn(() => of({ results: [{ id: 'survey' }] })),
+    getSurveySummaries: vi.fn((_filter: object) => of({ results: [{ id: 'answered' }, { id: 'new' }] })),
+    getAnswerCounts: vi.fn((_groupId: string) => of({ answered: { responded: 1, total: 2 } })),
     patchSurvey: vi.fn((_id: string, _changes: object) => of({})),
   };
+  let params: BehaviorSubject<{ id: string }>;
   let facade: AdminSurveysFacade | CoordinatorSurveysFacade;
 
   beforeEach(() => {
     vi.clearAllMocks();
+    sessionStorage.clear();
+    params = new BehaviorSubject({ id: 'a' });
     TestBed.configureTestingModule({
       providers: [
-        { provide: ActivatedRoute, useValue: {} },
-        { provide: StakeholdersService, useValue: {} },
+        type,
+        { provide: ActivatedRoute, useValue: { params } },
+        { provide: StakeholdersService, useValue: { getAdministratorById: getGroup, getCoordinatorById: getGroup } },
         { provide: SurveyService, useValue: surveyService },
-        { provide: UserService, useValue: { currentAdministrator: group, currentCoordinator: group } },
+        { provide: UserService, useValue: { changeCurrentAdministrator: changeGroup, changeCurrentCoordinator: changeGroup } },
       ]
     });
     facade = TestBed.inject(type);
   });
 
-  it('are listed without their sections', () => {
+  it('are those of the group in the address, whichever group was open before', () => {
+    sessionStorage.setItem(storageKey, JSON.stringify({ id: 'b', type: 'stored type' }));
     const subscription = facade.surveys$.subscribe();
+    params.next({ id: 'b' });
 
-    expect(surveyService.getSurveySummaries).toHaveBeenCalledExactlyOnceWith({ type: 'type' });
+    expect(getGroup).toHaveBeenCalledExactlyOnceWith('a');
+    expect(changeGroup.mock.calls.map(([group]) => group.id)).toEqual(['a', 'b']);
+    expect(surveyService.getSurveySummaries.mock.calls).toEqual([[{ type: 'type of a' }], [{ type: 'stored type' }]]);
+    subscription.unsubscribe();
+  });
+
+  it('get their answer counts in one request', () => {
+    const counts = vi.fn();
+    const subscription = facade.surveyAnswersMap$.subscribe(counts);
+
+    expect(surveyService.getAnswerCounts).toHaveBeenCalledExactlyOnceWith('a');
+    expect(counts).toHaveBeenCalledExactlyOnceWith({ answered: { responded: 1, total: 2 }, new: { responded: 0, total: 0 } });
+    subscription.unsubscribe();
+  });
+
+  it('have no answer counts when the request fails', () => {
+    vi.spyOn(console, 'error').mockImplementationOnce(() => {});
+    surveyService.getAnswerCounts.mockReturnValueOnce(throwError(() => new Error('failed')));
+    const counts = vi.fn();
+    const subscription = facade.surveyAnswersMap$.subscribe(counts);
+
+    expect(counts).toHaveBeenCalledExactlyOnceWith({});
     subscription.unsubscribe();
   });
 

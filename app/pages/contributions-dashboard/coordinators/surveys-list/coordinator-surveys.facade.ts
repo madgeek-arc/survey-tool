@@ -1,7 +1,8 @@
 import { inject, Injectable } from '@angular/core';
 import { ActivatedRoute } from '@angular/router';
-import { Subject, forkJoin, of } from 'rxjs';
+import { EMPTY, Subject, of } from 'rxjs';
 import {
+  distinctUntilChanged,
   filter,
   map,
   shareReplay,
@@ -9,22 +10,18 @@ import {
   switchMap,
   tap,
   catchError,
-  take
+  withLatestFrom
 } from 'rxjs/operators';
 
 import { UserService } from '../../../../services/user.service';
 import { StakeholdersService } from '../../../../services/stakeholders.service';
 import { SurveyService } from '../../../../services/survey.service';
 
-import { Paging } from '../../../../../catalogue-ui/domain/paging';
 import { Coordinator } from '../../../../domain/userInfo';
-import { URLParameter } from '../../../../domain/url-parameter';
-import { SurveyInfo, SurveySummary } from '../../../../domain/survey';
+import { ResponseCounts } from '../../../../domain/survey';
 
-export type ResponseCounts = { responded: number; total: number };
-type AnswersMap = Record<string, ResponseCounts | null>;
-
-@Injectable({ providedIn: 'root' })
+/** Provided by the page, so that it reads the page's route. */
+@Injectable()
 export class CoordinatorSurveysFacade {
   private userService = inject(UserService);
   private route = inject(ActivatedRoute);
@@ -34,36 +31,22 @@ export class CoordinatorSurveysFacade {
   /** Trigger a refresh of surveys (and survey-answer aggregation) */
   private readonly refresh$ = new Subject<void>();
 
-  /**
-   * Coordinator stream:
-   * - prefer currentCoordinator from userService or session storage
-   * - fallback to route param id -> fetch coordinator and set currentCoordinator
-   */
-  readonly coordinator$ = this.userService.currentCoordinator.pipe(
-    switchMap((coordinator: Coordinator) => {
-      if (coordinator) return of(coordinator);
-
-      const stored = sessionStorage.getItem('currentCoordinator');
-      if (stored) {
-        try {
-          const parsed: Coordinator = JSON.parse(stored);
-          this.userService.changeCurrentCoordinator(parsed);
-          return of(parsed);
-        } catch {
-          sessionStorage.removeItem('currentCoordinator');
-        }
-      }
-
-      return this.route.params.pipe(
-        map(params => params['id']),
-        filter(Boolean),
-        switchMap((id: string) =>
-          this.stakeholdersService.getCoordinatorById(id).pipe(
-            tap(found => this.userService.changeCurrentCoordinator(found))
-          )
-        )
+  /** The coordinator of the page's address */
+  readonly coordinator$ = this.route.params.pipe(
+    map(params => params['id'] as string),
+    filter(Boolean),
+    distinctUntilChanged(),
+    switchMap(id => {
+      const stored: Coordinator | null = JSON.parse(sessionStorage.getItem('currentCoordinator'));
+      if (stored?.id === id) return of(stored);
+      return this.stakeholdersService.getCoordinatorById(id).pipe(
+        catchError(err => {
+          console.error('Failed to load coordinator', id, err);
+          return EMPTY;
+        })
       );
     }),
+    tap(coordinator => this.userService.changeCurrentCoordinator(coordinator)),
     shareReplay({ bufferSize: 1, refCount: true })
   );
 
@@ -82,47 +65,18 @@ export class CoordinatorSurveysFacade {
     shareReplay({ bufferSize: 1, refCount: true })
   ) as ReturnType<typeof this.surveyService.getSurveySummaries>;
 
-  /**
-   * Aggregated map: { [surveyId]: hasAnswers }
-   * Uses forkJoin to check answer existence for all surveys in parallel.
-   */
+  /** The answer counts by survey id. Empty if they could not be loaded. */
   readonly surveyAnswersMap$ = this.surveys$.pipe(
-    switchMap((paging: Paging<SurveySummary> | null) => {
-      if (!paging?.results?.length) return of({} as AnswersMap);
-
-      return this.coordinator$.pipe(
-        take(1),
-        switchMap(coordinator => {
-          const calls = paging.results.map(model => {
-            const params: URLParameter[] = [
-              { key: 'groupId', values: [coordinator.id] },
-              { key: 'surveyId', values: [model.id] },
-              { key: 'quantity', values: ['1000']}
-            ];
-
-            return this.surveyService.getSurveyEntries(params).pipe(
-              map((res: Paging<SurveyInfo>) => ({
-                id: model.id,
-                counts: res ? {
-                  responded: res.results?.filter(s => s.validated || s.published).length ?? 0,
-                  total: res.total ?? 0
-                } : null
-              })),
-              catchError(() => of({ id: model.id, counts: null as ResponseCounts | null }))
-            );
-          });
-
-          return forkJoin(calls).pipe(
-            map(results =>
-              results.reduce((acc, cur) => {
-                acc[cur.id] = cur.counts;
-                return acc;
-              }, {} as AnswersMap)
-            )
-          );
-        })
-      );
-    }),
+    withLatestFrom(this.coordinator$),
+    switchMap(([surveys, coordinator]) => this.surveyService.getAnswerCounts(coordinator.id).pipe(
+      map(counts => Object.fromEntries(
+        (surveys?.results ?? []).map(survey => [survey.id, counts[survey.id] ?? { responded: 0, total: 0 }])
+      ) as Record<string, ResponseCounts>),
+      catchError(err => {
+        console.error('Failed to load the answer counts', err);
+        return of({} as Record<string, ResponseCounts>);
+      })
+    )),
     shareReplay({ bufferSize: 1, refCount: true })
   );
 

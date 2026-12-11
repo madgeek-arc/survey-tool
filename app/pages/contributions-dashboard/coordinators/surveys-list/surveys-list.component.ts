@@ -1,10 +1,10 @@
 import { Component, computed, inject, signal, OnInit, ChangeDetectionStrategy } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { CoordinatorSurveysFacade, ResponseCounts } from './coordinator-surveys.facade';
+import { CoordinatorSurveysFacade } from './coordinator-surveys.facade';
 import { NotificationSettingsService } from '../../../../services/notification-settings.service';
 import { SurveyModalsService } from '../../../../services/survey-modals.service';
-import { SurveySummary } from '../../../../domain/survey';
+import { ResponseCounts, SurveySummary } from '../../../../domain/survey';
 import { filter, take } from 'rxjs/operators';
 import { Observable } from 'rxjs';
 import { Coordinator } from '../../../../domain/userInfo';
@@ -19,6 +19,7 @@ import { SurveyModalsComponent } from '../../survey-modals/survey-modals.compone
     selector: 'app-survey-lists',
     templateUrl: 'surveys-list.component.html',
     changeDetection: ChangeDetectionStrategy.OnPush,
+    providers: [CoordinatorSurveysFacade],
     imports: [
         PageContentComponent,
         SidebarMobileToggleComponent,
@@ -35,7 +36,7 @@ export class SurveysListComponent implements OnInit {
 
   private readonly coordinator = toSignal(this.facade.coordinator$, { initialValue: null });
   readonly surveys = toSignal(this.facade.surveys$, { initialValue: null });
-  readonly surveyAnswersMap = toSignal(this.facade.surveyAnswersMap$, { initialValue: {} as Record<string, ResponseCounts | null> });
+  readonly surveyAnswersMap = toSignal(this.facade.surveyAnswersMap$, { initialValue: {} as Record<string, ResponseCounts> });
 
   readonly draftSurveys = computed(() => this.surveys()?.results?.filter(s => !s.locked) ?? []);
   readonly currentSurveys = computed(() => this.surveys()?.results?.filter(s => s.locked && s.active) ?? []);

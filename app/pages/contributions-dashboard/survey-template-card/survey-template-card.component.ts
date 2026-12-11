@@ -2,12 +2,10 @@ import { Component, computed, input, output, ChangeDetectionStrategy } from '@an
 import { DatePipe } from '@angular/common';
 import { RouterLink } from '@angular/router';
 import { ReadMoreTextComponent } from '../../../../catalogue-ui/shared/reusable-components/read-more.component';
-import { SurveySummary } from '../../../domain/survey';
+import { ResponseCounts, SurveySummary } from '../../../domain/survey';
 import { getStatusBadge, getDaysLeft, getResponsePercent } from './survey-card.utils';
 
 export type SurveyCategory = 'draft' | 'current' | 'previous';
-export type ResponseCounts = { responded: number; total: number };
-
 @Component({
   selector: 'app-survey-template-card',
   templateUrl: './survey-template-card.component.html',
