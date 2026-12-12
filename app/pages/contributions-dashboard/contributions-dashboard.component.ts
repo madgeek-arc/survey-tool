@@ -1,7 +1,9 @@
 import { Component, DestroyRef, inject, OnInit, ChangeDetectionStrategy, signal } from "@angular/core";
 import { UserService } from "../../services/user.service";
 import { Administrator, Coordinator, Stakeholder, UserInfo } from "../../domain/userInfo";
-import { ActivatedRoute, NavigationEnd, Router, RouterOutlet } from "@angular/router";
+import { ActivatedRoute, NavigationEnd, PRIMARY_OUTLET, Router, RouterOutlet } from "@angular/router";
+import { combineLatest } from "rxjs";
+import { distinctUntilChanged, map } from "rxjs/operators";
 import {
   DashboardSideMenuComponent,
   MenuItem,
@@ -59,6 +61,8 @@ export class ContributionsDashboardComponent implements OnInit {
         if (this.userInfo) {
           this.userService.userId = this.userInfo.user.email;
           this.setGroup();
+          // Items such as News & Stories depend on the user
+          this.createMenuItems();
         }
       }, error => {
         console.error(error);
@@ -73,40 +77,26 @@ export class ContributionsDashboardComponent implements OnInit {
     this.router.events.pipe(takeUntilDestroyed(this.destroyRef)).subscribe(
       event => {
         if (event instanceof NavigationEnd) {
-         this.findChildRouteData();
+          this.findChildRouteData();
+          if (this.userInfo) {
+            this.setGroup();
+          }
         }
       }
     );
 
-    this.userService.currentStakeholder.pipe(takeUntilDestroyed(this.destroyRef)).subscribe(next => {
-      const stakeholderChange = next?.id !== this.currentStakeholder?.id;
-      this.currentStakeholder = next ?? JSON.parse(sessionStorage.getItem('currentStakeholder'));
-      if (this.currentStakeholder !== null) {
-        // console.log('Current stakeholder change: ', this.currentStakeholder);
-        if (stakeholderChange || this.menuSections().length === 0) {
-          this.createMenuItems();
-        }
-      }
-    });
-    this.userService.currentCoordinator.pipe(takeUntilDestroyed(this.destroyRef)).subscribe(next => {
-      const coordinatorChange = next?.id !== this.currentCoordinator?.id;
-      this.currentCoordinator = next ?? JSON.parse(sessionStorage.getItem('currentCoordinator'));
-      if (this.currentCoordinator !== null) {
-        // console.log('Current coordinator change: ', this.currentCoordinator);
-        if (coordinatorChange || this.menuSections().length === 0) {
-          this.createMenuItems();
-        }
-      }
-    });
-    this.userService.currentAdministrator.pipe(takeUntilDestroyed(this.destroyRef)).subscribe(next => {
-      const adminChange = next?.id !== this.currentAdministrator?.id;
-      this.currentAdministrator = next ?? JSON.parse(sessionStorage.getItem('currentAdministrator'));
-      if (this.currentAdministrator !== null) {
-        // console.log('Current Administrator change: ', this.currentAdministrator);
-        if (adminChange || this.menuSections().length === 0) {
-          this.createMenuItems();
-        }
-      }
+    combineLatest([
+      this.userService.currentStakeholder.pipe(map(next => next ?? readStored<Stakeholder>('currentStakeholder'))),
+      this.userService.currentCoordinator.pipe(map(next => next ?? readStored<Coordinator>('currentCoordinator'))),
+      this.userService.currentAdministrator.pipe(map(next => next ?? readStored<Administrator>('currentAdministrator'))),
+    ]).pipe(
+      distinctUntilChanged((previous, current) => previous.every((group, i) => group?.id === current[i]?.id)),
+      takeUntilDestroyed(this.destroyRef)
+    ).subscribe(([stakeholder, coordinator, administrator]) => {
+      this.currentStakeholder = stakeholder;
+      this.currentCoordinator = coordinator;
+      this.currentAdministrator = administrator;
+      this.createMenuItems();
     });
 
     this.layoutService.hasSidebar.pipe(takeUntilDestroyed(this.destroyRef)).subscribe(hasSidebar => {
@@ -116,37 +106,28 @@ export class ContributionsDashboardComponent implements OnInit {
     this.layoutService.setOpen(true);
   }
 
+  /** Makes the group of the address the current one, if the user belongs to it */
   setGroup() {
-    const routeParams = this.route.parent ? this.route.parent.params : this.route.params;
+    const groupId = this.groupIdFromUrl();
+    const current = [this.currentStakeholder, this.currentCoordinator, this.currentAdministrator].filter(Boolean);
+    if (!groupId || (current.length === 1 && current[0].id === groupId)) return;
 
-    routeParams.pipe(takeUntilDestroyed(this.destroyRef)).subscribe(params => {
-      let groupId = params['id'];
-      if (this.userInfo.stakeholders.length) {
-        for (const stakeholder of this.userInfo.stakeholders) {
-          if (groupId === stakeholder.id){
-            // console.log(stakeholder);
-            this.userService.changeCurrentStakeholder(stakeholder);
-            break;
-          }
-        }
-      }
-      if (this.userInfo.coordinators.length) {
-        for (const coordinator of this.userInfo.coordinators) {
-          if (groupId === coordinator.id) {
-            this.userService.changeCurrentCoordinator(coordinator);
-            break;
-          }
-        }
-      }
-      if (this.userInfo.administrators.length) {
-        for (const admin of this.userInfo.administrators) {
-          if (groupId === admin.id) {
-            this.userService.changeCurrentAdministrator(admin);
-            break;
-          }
-        }
-      }
-    });
+    const stakeholder = this.userInfo.stakeholders?.find(group => group.id === groupId);
+    const coordinator = this.userInfo.coordinators?.find(group => group.id === groupId);
+    const administrator = this.userInfo.administrators?.find(group => group.id === groupId);
+    if (stakeholder) {
+      this.userService.changeCurrentStakeholder(stakeholder);
+    } else if (coordinator) {
+      this.userService.changeCurrentCoordinator(coordinator);
+    } else if (administrator) {
+      this.userService.changeCurrentAdministrator(administrator);
+    }
+  }
+
+  /** The group id in a /contributions/{id}/... address */
+  private groupIdFromUrl(): string | null {
+    const segments = this.router.parseUrl(this.router.url).root.children[PRIMARY_OUTLET]?.segments ?? [];
+    return segments[0]?.path === 'contributions' ? segments[1]?.path ?? null : null;
   }
 
   findChildRouteData() {
@@ -268,5 +249,14 @@ export class ContributionsDashboardComponent implements OnInit {
 
   public get hover() {
     return this.layoutService.hover;
+  }
+}
+
+/** The group saved in the session, or null if there is none or it cannot be read */
+function readStored<T>(key: string): T | null {
+  try {
+    return JSON.parse(sessionStorage.getItem(key));
+  } catch {
+    return null;
   }
 }
