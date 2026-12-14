@@ -1,4 +1,4 @@
-import { Component, DestroyRef, inject, OnInit, ChangeDetectionStrategy, signal } from "@angular/core";
+import { Component, computed, DestroyRef, inject, OnInit, ChangeDetectionStrategy, signal } from "@angular/core";
 import { UserService } from "../../services/user.service";
 import { Administrator, Coordinator, Stakeholder, UserInfo } from "../../domain/userInfo";
 import { ActivatedRoute, NavigationEnd, PRIMARY_OUTLET, Router, RouterOutlet } from "@angular/router";
@@ -13,7 +13,6 @@ import {
 import { FooterComponent } from "src/app/shared/footer/footer.component";
 import { takeUntilDestroyed, toSignal } from "@angular/core/rxjs-interop";
 import { DashboardSideMenuService } from "../../shared/dashboard-side-menu/dashboard-side-menu.service";
-import { NgStyle } from "@angular/common";
 
 
 @Component({
@@ -23,8 +22,7 @@ import { NgStyle } from "@angular/common";
   imports: [
     RouterOutlet,
     DashboardSideMenuComponent,
-    FooterComponent,
-    NgStyle
+    FooterComponent
   ]
 })
 
@@ -52,6 +50,9 @@ export class ContributionsDashboardComponent implements OnInit {
 
   // Pages such as the survey form close the sidebar while they initialise, so follow the service, not a getter.
   open = toSignal(this.layoutService.isOpen, {initialValue: this.layoutService.open});
+  // Below the medium breakpoint the sidebar is off-canvas, so the footer must not be offset by its width.
+  isMobile = toSignal(this.layoutService.isMobile, {initialValue: this.layoutService.isMobileValue});
+  footerOffset = computed(() => this.isMobile() ? null : (this.open() ? '280px' : '100px'));
 
   constructor() {
     this.userService.getUserObservable().pipe(takeUntilDestroyed(this.destroyRef)).subscribe(
