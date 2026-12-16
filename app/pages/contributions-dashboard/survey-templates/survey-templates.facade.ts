@@ -1,6 +1,6 @@
-import { inject, Injectable } from '@angular/core';
+import { inject, Injectable, signal } from '@angular/core';
 import { ActivatedRoute } from '@angular/router';
-import { EMPTY, Subject, of } from 'rxjs';
+import { EMPTY, Observable, Subject, of } from 'rxjs';
 import {
   distinctUntilChanged,
   filter,
@@ -10,56 +10,64 @@ import {
   switchMap,
   tap,
   catchError,
+  finalize,
   withLatestFrom
 } from 'rxjs/operators';
 
-import { UserService } from '../../../../services/user.service';
-import { StakeholdersService } from '../../../../services/stakeholders.service';
-import { SurveyService } from '../../../../services/survey.service';
+import { UserService } from '../../../services/user.service';
+import { StakeholdersService } from '../../../services/stakeholders.service';
+import { SurveyService } from '../../../services/survey.service';
 
-import { Coordinator } from '../../../../domain/userInfo';
-import { ResponseCounts } from '../../../../domain/survey';
+import { Administrator, Coordinator } from '../../../domain/userInfo';
+import { ResponseCounts } from '../../../domain/survey';
 
-/** Provided by the page, so that it reads the page's route. */
+/** Provided by the page, so that it reads the page's route. The route's `groupRole` says whose surveys these are. */
 @Injectable()
-export class CoordinatorSurveysFacade {
+export class SurveyTemplatesFacade {
   private userService = inject(UserService);
   private route = inject(ActivatedRoute);
   private stakeholdersService = inject(StakeholdersService);
   private surveyService = inject(SurveyService);
 
+  private readonly isAdministrator = this.route.snapshot.data['groupRole'] === 'administrator';
+
   /** Trigger a refresh of surveys (and survey-answer aggregation) */
   private readonly refresh$ = new Subject<void>();
 
-  /** The coordinator of the page's address */
-  readonly coordinator$ = this.route.params.pipe(
+  /** The administrator or coordinator of the page's address */
+  readonly group$ = this.route.params.pipe(
     map(params => params['id'] as string),
     filter(Boolean),
     distinctUntilChanged(),
-    switchMap(id => {
-      const stored = readStored<Coordinator>('currentCoordinator');
+    switchMap((id): Observable<Administrator | Coordinator> => {
+      const stored = readStored<Administrator | Coordinator>(this.isAdministrator ? 'currentAdministrator' : 'currentCoordinator');
       if (stored?.id === id) return of(stored);
-      return this.stakeholdersService.getCoordinatorById(id).pipe(
+      const request$ = this.isAdministrator
+        ? this.stakeholdersService.getAdministratorById(id)
+        : this.stakeholdersService.getCoordinatorById(id);
+      return request$.pipe(
         catchError(err => {
-          console.error('Failed to load coordinator', id, err);
+          console.error('Failed to load the group', id, err);
           return EMPTY;
         })
       );
     }),
-    tap(coordinator => this.userService.changeCurrentCoordinator(coordinator)),
+    tap(group => this.isAdministrator
+      ? this.userService.changeCurrentAdministrator(group)
+      : this.userService.changeCurrentCoordinator(group)),
     shareReplay({ bufferSize: 1, refCount: true })
   );
 
   /**
-   * Surveys stream — reacts to coordinator and refresh trigger.
-   * startWith ensures we fetch immediately once coordinator is resolved.
+   * Surveys stream — reacts to group and refresh trigger.
+   * startWith ensures we fetch immediately once the group is resolved.
    */
-  readonly surveys$ = this.coordinator$.pipe(
+  readonly surveys$ = this.group$.pipe(
     filter(Boolean),
-    switchMap((coordinator: Coordinator) =>
+    switchMap(group =>
       this.refresh$.pipe(
-        startWith(undefined as void),
-        switchMap(() => this.surveyService.getSurveySummaries({ type: coordinator.type }))
+        startWith(undefined as void), // forces an initial emission of the refresh$ subject.
+        switchMap(() => this.surveyService.getSurveySummaries({ type: group.type }))
       )
     ),
     shareReplay({ bufferSize: 1, refCount: true })
@@ -67,8 +75,8 @@ export class CoordinatorSurveysFacade {
 
   /** The answer counts by survey id. Empty if they could not be loaded. */
   readonly surveyAnswersMap$ = this.surveys$.pipe(
-    withLatestFrom(this.coordinator$),
-    switchMap(([surveys, coordinator]) => this.surveyService.getAnswerCounts(coordinator.id).pipe(
+    withLatestFrom(this.group$),
+    switchMap(([surveys, group]) => this.surveyService.getAnswerCounts(group.id).pipe(
       map(counts => Object.fromEntries(
         (surveys?.results ?? []).map(survey => [survey.id, counts[survey.id] ?? { responded: 0, total: 0 }])
       ) as Record<string, ResponseCounts>),
@@ -80,22 +88,38 @@ export class CoordinatorSurveysFacade {
     shareReplay({ bufferSize: 1, refCount: true })
   );
 
+  /**
+   * Trigger a refresh from outside (component or other consumers)
+   */
   refresh(): void {
     this.refresh$.next();
   }
 
+  /**
+   * Returns an Observable for generating answers.
+   * We also expose generateAndRefresh() below for convenience (it subscribes internally).
+   */
   generateAnswers$(surveyId: string) {
     return this.surveyService.generateAnswers(surveyId).pipe(
-      tap(() => this.refresh()),
+      tap(() => this.refresh()), // refresh on success
       catchError(err => {
+        // rethrow or transform for the caller to handle
         throw err;
       })
     );
   }
 
+  /**
+   * Convenience: fire-and-forget with internal handling for UI actions.
+   * This will subscribe internally, so callers (components) don't need to subscribe.
+   * This is handy for UI button handlers where you don't want to repeat .subscribe everywhere.
+   */
   generateAnswersAndRefresh(surveyId: string): void {
+    // subscribe and swallow errors (but log them). If you want to bubble errors, use generateAnswers$ above.
     this.generateAnswers$(surveyId).subscribe({
-      next: () => {},
+      next: () => {
+        // intentionally empty; tap() already triggered refresh()
+      },
       error: (err) => {
         console.error('Failed to generate answers for', surveyId, err);
       }
@@ -111,15 +135,6 @@ export class CoordinatorSurveysFacade {
     );
   }
 
-  deactivateSurvey$(surveyId: string) {
-    return this.surveyService.patchSurvey(surveyId, { active: false }).pipe(
-      tap(() => this.refresh()),
-      catchError(err => {
-        throw  err;
-      })
-    )
-  }
-
   activateAndRefresh(surveyId: string, closeDate?: string | null): void {
     this.activateSurvey$(surveyId, closeDate).subscribe({
       next: () => {},
@@ -129,13 +144,28 @@ export class CoordinatorSurveysFacade {
     });
   }
 
+  deactivateSurvey$(surveyId: string) {
+    return this.surveyService.patchSurvey(surveyId, { active: false }).pipe(
+      tap(() => this.refresh()),
+      catchError(err => {
+        throw err;
+      })
+    );
+  }
+
+  /** Id of the survey whose deactivation is in progress (drives the button spinner) */
+  readonly deactivatingId = signal<string | null>(null);
+
   deactivateAndRefresh(surveyId: string): void {
-    this.deactivateSurvey$(surveyId).subscribe({
+    this.deactivatingId.set(surveyId);
+    this.deactivateSurvey$(surveyId).pipe(
+      finalize(() => this.deactivatingId.set(null))
+    ).subscribe({
       next: () => {},
       error: (err) => {
-        console.error('Failed to deactivate survey', err);
+        console.error('Failed to deactivate survey', surveyId, err);
       }
-    })
+    });
   }
 
   updateDates$(surveyId: string, startDate: string | null, closeDate: string | null) {

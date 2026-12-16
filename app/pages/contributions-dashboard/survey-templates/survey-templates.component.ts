@@ -1,43 +1,39 @@
 import { Component, computed, DestroyRef, inject, signal, OnInit, ChangeDetectionStrategy } from '@angular/core';
 import { toSignal, takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { AdminSurveysFacade } from './admin-surveys.facade';
-import { NotificationSettingsService } from '../../../../services/notification-settings.service';
-import { SurveyModalsService } from '../../../../services/survey-modals.service';
-import { ResponseCounts, SurveySummary } from '../../../../domain/survey';
+import { SurveyTemplatesFacade } from './survey-templates.facade';
+import { NotificationSettingsService } from '../../../services/notification-settings.service';
+import { SurveyModalsService } from '../../../services/survey-modals.service';
+import { ResponseCounts, SurveySummary } from '../../../domain/survey';
 import { distinctUntilChanged, filter, map } from 'rxjs/operators';
-import { Observable } from 'rxjs';
-import { Administrator } from '../../../../domain/userInfo';
-import { SidebarMobileToggleComponent } from '../../../../shared/dashboard-side-menu/mobile-toggle/sidebar-mobile-toggle.component';
-import { PageContentComponent } from '../../../../shared/page-content/page-content.component';
-import { FormsModule } from '@angular/forms';
-import { SurveyTemplateCardComponent } from '../../survey-template-card/survey-template-card.component';
-import { SurveyTemplateTableComponent } from '../../survey-template-table/survey-template-table.component';
-import { NotificationSettingsDrawerComponent } from '../../notification-settings-drawer/notification-settings-drawer.component';
-import { SurveyModalsComponent } from '../../survey-modals/survey-modals.component';
+import { SidebarMobileToggleComponent } from '../../../shared/dashboard-side-menu/mobile-toggle/sidebar-mobile-toggle.component';
+import { PageContentComponent } from '../../../shared/page-content/page-content.component';
+import { SurveyTemplateCardComponent } from '../survey-template-card/survey-template-card.component';
+import { SurveyTemplateTableComponent } from '../survey-template-table/survey-template-table.component';
+import { NotificationSettingsDrawerComponent } from '../notification-settings-drawer/notification-settings-drawer.component';
+import { SurveyModalsComponent } from '../survey-modals/survey-modals.component';
 
 @Component({
-  selector: 'app-admin-surveys-list',
-  templateUrl: 'admin-surveys-list.component.html',
+  selector: 'app-survey-templates',
+  templateUrl: 'survey-templates.component.html',
   standalone: true,
   changeDetection: ChangeDetectionStrategy.OnPush,
-  providers: [AdminSurveysFacade],
+  providers: [SurveyTemplatesFacade],
   imports: [
     SidebarMobileToggleComponent,
     PageContentComponent,
-    FormsModule,
     SurveyTemplateCardComponent,
     SurveyTemplateTableComponent,
     NotificationSettingsDrawerComponent,
     SurveyModalsComponent
   ]
 })
-export class AdminSurveysListComponent implements OnInit {
-  private readonly facade = inject(AdminSurveysFacade);
+export class SurveyTemplatesComponent implements OnInit {
+  private readonly facade = inject(SurveyTemplatesFacade);
   protected readonly notifSettings = inject(NotificationSettingsService);
   private readonly destroyRef = inject(DestroyRef);
   protected readonly modals = inject(SurveyModalsService);
 
-  readonly administrator = toSignal(this.facade.administrator$, { initialValue: null });
+  private readonly group = toSignal(this.facade.group$, { initialValue: null });
   readonly surveys = toSignal(this.facade.surveys$, { initialValue: null });
   readonly surveyAnswersMap = toSignal(this.facade.surveyAnswersMap$, { initialValue: {} as Record<string, ResponseCounts> });
 
@@ -64,8 +60,8 @@ export class AdminSurveysListComponent implements OnInit {
   }
 
   ngOnInit(): void {
-    (this.facade.administrator$ as Observable<Administrator>).pipe(
-      map(c => c?.type),
+    this.facade.group$.pipe(
+      map(group => group?.type),
       filter(Boolean),
       distinctUntilChanged(),
       takeUntilDestroyed(this.destroyRef)
@@ -73,7 +69,7 @@ export class AdminSurveysListComponent implements OnInit {
   }
 
   openNotificationSettings(): void {
-    const type = this.administrator()?.type;
+    const type = this.group()?.type;
     if (!type) return;
     const deadline = this.currentSurveys()[0]?.submissionCloseAt ?? null;
     this.notifSettings.currentSurveyDeadline.set(deadline);

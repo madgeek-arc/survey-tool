@@ -5,12 +5,11 @@ import { MySurveysComponent } from "./my-surveys/my-surveys.component";
 import { MyGroupComponent } from "./my-group/my-group.component";
 import { AuthGuard } from "../../services/auth-guard.service";
 import { CoordinatorsComponent } from "./coordinators/coordinators.component";
-import { SurveysListComponent } from "./coordinators/surveys-list/surveys-list.component";
+import { SurveyTemplatesComponent } from "./survey-templates/survey-templates.component";
 import { HistoryComponent } from "./survey-history/history.component";
 import { StakeholdersComponent } from "./coordinators/stakeholders/stakeholders.component";
 import { NewCoordinatorComponent} from "./coordinators/add-coordinator/coordinators-list.component";
 import {AdminStakeholderComponent} from "./administrators/stakeholders/admin-stakeholder.component";
-import {AdminSurveysListComponent} from "./administrators/admin-surveys-list/admin-surveys-list.component";
 import {SupportPageComponent} from "./support-page/support-page.component";
 
 export const CONTRIBUTIONS_DASHBOARD_ROUTES: Routes = [
@@ -124,13 +123,15 @@ export const CONTRIBUTIONS_DASHBOARD_ROUTES: Routes = [
       },
       {
         path: 'surveyTemplates',
-        component: SurveysListComponent,
-        canActivate: [AuthGuard]
+        component: SurveyTemplatesComponent,
+        canActivate: [AuthGuard],
+        data: { groupRole: 'coordinator' }
       },
       {
         path: 'admin-surveyTemplates',
-        component: AdminSurveysListComponent,
-        canActivate: [AuthGuard]
+        component: SurveyTemplatesComponent,
+        canActivate: [AuthGuard],
+        data: { groupRole: 'administrator' }
       },
       {
         path: 'stakeholders',

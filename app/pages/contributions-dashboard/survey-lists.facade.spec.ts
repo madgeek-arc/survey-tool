@@ -1,17 +1,15 @@
-import { Type } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { ActivatedRoute } from '@angular/router';
 import { BehaviorSubject, of, throwError } from 'rxjs';
 import { StakeholdersService } from '../../services/stakeholders.service';
 import { SurveyService } from '../../services/survey.service';
 import { UserService } from '../../services/user.service';
-import { AdminSurveysFacade } from './administrators/admin-surveys-list/admin-surveys.facade';
-import { CoordinatorSurveysFacade } from './coordinators/surveys-list/coordinator-surveys.facade';
+import { SurveyTemplatesFacade } from './survey-templates/survey-templates.facade';
 
 describe.each([
-  ['administrator', 'currentAdministrator', AdminSurveysFacade as Type<AdminSurveysFacade | CoordinatorSurveysFacade>],
-  ['coordinator', 'currentCoordinator', CoordinatorSurveysFacade as Type<AdminSurveysFacade | CoordinatorSurveysFacade>],
-])('surveys of a %s', (_name, storageKey, type) => {
+  ['administrator', 'currentAdministrator', 'getAdministratorById', 'changeCurrentAdministrator'],
+  ['coordinator', 'currentCoordinator', 'getCoordinatorById', 'changeCurrentCoordinator'],
+])('surveys of a %s', (groupRole, storageKey, getMethod, changeMethod) => {
   const getGroup = vi.fn((id: string) => of({ id, type: `type of ${id}` }));
   const changeGroup = vi.fn();
   const surveyService = {
@@ -20,7 +18,7 @@ describe.each([
     patchSurvey: vi.fn((_id: string, _changes: object) => of({})),
   };
   let params: BehaviorSubject<{ id: string }>;
-  let facade: AdminSurveysFacade | CoordinatorSurveysFacade;
+  let facade: SurveyTemplatesFacade;
 
   beforeEach(() => {
     vi.clearAllMocks();
@@ -28,14 +26,14 @@ describe.each([
     params = new BehaviorSubject({ id: 'a' });
     TestBed.configureTestingModule({
       providers: [
-        type,
-        { provide: ActivatedRoute, useValue: { params } },
-        { provide: StakeholdersService, useValue: { getAdministratorById: getGroup, getCoordinatorById: getGroup } },
+        SurveyTemplatesFacade,
+        { provide: ActivatedRoute, useValue: { params, snapshot: { data: { groupRole } } } },
+        { provide: StakeholdersService, useValue: { [getMethod]: getGroup } },
         { provide: SurveyService, useValue: surveyService },
-        { provide: UserService, useValue: { changeCurrentAdministrator: changeGroup, changeCurrentCoordinator: changeGroup } },
+        { provide: UserService, useValue: { [changeMethod]: changeGroup } },
       ]
     });
-    facade = TestBed.inject(type);
+    facade = TestBed.inject(SurveyTemplatesFacade);
   });
 
   it('are those of the group in the address, whichever group was open before', () => {
