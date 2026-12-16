@@ -34,7 +34,7 @@
           <!-- Draft surveys -->
           @if (draftSurveys().length > 0) {
             <div class="uk-flex uk-flex-middle uk-margin-small-bottom" style="gap: 10px;">
-              <h4 class="uk-margin-remove">Draft surveys</h4>
+              <h4 class="uk-margin-remove uk-h5">Draft surveys</h4>
               <span class="uk-label uk-label-primary">{{ draftSurveys().length }} DRAFT</span>
             </div>
             <div class="uk-grid uk-child-width-1-1 uk-margin-bottom" uk-grid>
@@ -58,7 +58,7 @@
           <!-- Current surveys -->
           @if (currentSurveys().length > 0) {
             <div class="uk-flex uk-flex-middle uk-margin-small-bottom" style="gap: 10px;">
-              <h4 class="uk-margin-remove">Current survey(s)</h4>
+              <h4 class="uk-margin-remove uk-h5">Current {{ currentSurveys().length > 1 ? 'surveys' : 'survey' }}</h4>
               <span class="uk-label uk-label-count">{{ currentSurveys().length }} RUNNING</span>
             </div>
             <div class="uk-grid uk-grid-small uk-child-width-1-1 uk-margin-bottom" uk-grid>
@@ -84,7 +84,7 @@
           <!-- Previous surveys -->
           @if (previousSurveys().length > 0) {
             <div class="uk-flex uk-flex-middle uk-margin-small-bottom uk-margin-large-top" style="gap: 10px;">
-              <h4 class="uk-margin-remove">Previous survey(s)</h4>
+              <h4 class="uk-margin-remove uk-h5">Previous {{ previousSurveys().length > 1 ? 'surveys' : 'survey' }}</h4>
               <span class="uk-label uk-label-closed">{{ previousSurveys().length }} ARCHIVED</span>
             </div>
             <div class="uk-grid uk-grid-small uk-child-width-1-2@m uk-margin-bottom uk-grid-match" uk-grid>
