@@ -58,7 +58,7 @@ describe('HistoryComponent', () => {
     fixture.componentInstance.showComparison();
   }
 
-  const modal = () => fixture.debugElement.query(By.css('#modal-full'));
+  const modal = () => fixture.debugElement.query(By.css('.uk-modal-full'));
 
   function hide(target: unknown) {
     modal().triggerEventHandler('hide', { target, currentTarget: modal().nativeElement });
@@ -89,5 +89,14 @@ describe('HistoryComponent', () => {
     hide(modal().query(By.css('app-compare-surveys')).nativeElement);
 
     expect(shown()).toEqual(['v1 / v2']);
+  });
+
+  it('removes the comparison window from the page when leaving the history', () => {
+    const window = modal().nativeElement;
+    document.body.appendChild(window); // where UIkit moves an opened window
+
+    fixture.destroy();
+
+    expect(window.isConnected).toBe(false);
   });
 });

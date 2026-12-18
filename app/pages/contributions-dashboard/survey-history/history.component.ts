@@ -1,4 +1,4 @@
-import { Component, OnInit, ChangeDetectionStrategy, inject, signal } from "@angular/core";
+import { Component, OnInit, OnDestroy, ChangeDetectionStrategy, ElementRef, inject, signal, viewChild } from "@angular/core";
 import { ActivatedRoute, RouterLink } from "@angular/router";
 import { SurveyService } from "../../../services/survey.service";
 import { DisplayEntries, DisplayHistory, Editor, SurveyAnswer } from "../../../domain/survey";
@@ -18,7 +18,7 @@ import { UniquePipe } from "../../../../catalogue-ui/shared/pipes/uniquePipe.pip
     imports: [NgClass, RouterLink, CompareSurveysComponent, TitleCasePipe, DatePipe, UniquePipe]
 })
 
-export class HistoryComponent implements OnInit {
+export class HistoryComponent implements OnInit, OnDestroy {
   private route = inject(ActivatedRoute);
   private surveyService = inject(SurveyService);
 
@@ -34,6 +34,7 @@ export class HistoryComponent implements OnInit {
   /** The older and the newer of the compared answers, while the comparison is open */
   comparedAnswers = signal<[SurveyAnswer, SurveyAnswer] | null>(null);
   tabsHeader = 'Sections';
+  private compareModal = viewChild.required<ElementRef<HTMLElement>>('compareModal');
 
   currentStakeholderId = null;
 
@@ -48,6 +49,11 @@ export class HistoryComponent implements OnInit {
       // console.log(this.surveyAnswerId);
       this.getSurveyAnswerHistory();
     });
+  }
+
+  ngOnDestroy() {
+    // UIkit moves an opened modal under <body>, out of this component's host, so it must be removed here
+    UIkit.modal(this.compareModal().nativeElement).$destroy(true);
   }
 
   getSurveyAnswerHistory() {
@@ -113,7 +119,7 @@ export class HistoryComponent implements OnInit {
     ).subscribe(
       next => {
         this.comparedAnswers.set(next);
-        UIkit.modal('#modal-full').show();
+        UIkit.modal(this.compareModal().nativeElement).show();
         this.loading.set(false);
       },
       error => {console.log(error)},

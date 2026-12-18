@@ -86,7 +86,7 @@
 }
 
 <!--Compare Modal-->
-<div id="modal-full" class="uk-modal-full" uk-modal (hide)="closeComparison($event)">
+<div #compareModal class="uk-modal-full" uk-modal (hide)="closeComparison($event)">
   <div class="uk-modal-dialog" style="min-height: 100vh">
     <button class="uk-modal-close-full uk-close-large uk-padding-small" type="button" uk-close></button>
     @if (comparedAnswers(); as answers) {
