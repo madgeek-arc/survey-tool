@@ -1,6 +1,6 @@
-import { Component, ElementRef, OnDestroy, OnInit, ViewChild, ChangeDetectionStrategy, inject, signal } from "@angular/core";
+import { Component, ElementRef, OnDestroy, OnInit, ViewChild, ChangeDetectionStrategy, inject, signal, viewChild } from "@angular/core";
 import { Paging } from "../../../../../catalogue-ui/domain/paging";
-import { Coordinator, Stakeholder } from "../../../../domain/userInfo";
+import { Administrator, Coordinator, Stakeholder } from "../../../../domain/userInfo";
 import { StakeholdersService } from "../../../../services/stakeholders.service";
 import { URLParameter } from "../../../../domain/url-parameter";
 import { ActivatedRoute, Router } from "@angular/router";
@@ -50,7 +50,9 @@ export class StakeholdersComponent implements OnInit, OnDestroy {
   private userService = inject(UserService);
 
   private _destroyed: Subject<boolean> = new Subject();
-  coordinator: Coordinator = null;
+  private readonly isAdministrator = this.route.snapshot.data['groupRole'] === 'administrator';
+  private readonly stakeholderModal = viewChild<ElementRef<HTMLElement>>('stakeholderModal');
+  group: Coordinator | Administrator = null;
   stakeholders = signal<Paging<Stakeholder>>(null);
   urlParameters: URLParameter[] = [];
   searchQuery = signal<string>(null);
@@ -111,21 +113,29 @@ export class StakeholdersComponent implements OnInit, OnDestroy {
 
       this.updateURLParameters('quantity',this.pageSize);
 
-      this.coordinator = JSON.parse(sessionStorage.getItem('currentCoordinator'));
-      if (!this.coordinator) {
+      this.group = JSON.parse(sessionStorage.getItem(this.isAdministrator ? 'currentAdministrator' : 'currentCoordinator'));
+      if (!this.group) {
         this.route.params.pipe(takeUntil(this._destroyed)).subscribe(
           params => {
-            if (params['id'])
-              this.stakeholdersService.getCoordinatorById(params['id']).pipe(takeUntil(this._destroyed)).subscribe(
+            if (params['id']) {
+              const group$ = this.isAdministrator
+                ? this.stakeholdersService.getAdministratorById(params['id'])
+                : this.stakeholdersService.getCoordinatorById(params['id']);
+              group$.pipe(takeUntil(this._destroyed)).subscribe(
                 res => {
-                  this.coordinator = res;
-                  this.userService.changeCurrentCoordinator(this.coordinator);
+                  this.group = res;
+                  if (this.isAdministrator) {
+                    this.userService.changeCurrentAdministrator(res);
+                  } else {
+                    this.userService.changeCurrentCoordinator(res);
+                  }
                 },
                 error => console.error(error),
                 ()=> {
                   this.getStakeholders();
                 }
               );
+            }
           }
         )
       } else {
@@ -151,6 +161,10 @@ export class StakeholdersComponent implements OnInit, OnDestroy {
   }
 
   ngOnDestroy() {
+    const modal = this.stakeholderModal();
+    if (modal) {
+      UIkit.modal(modal.nativeElement).$destroy(true);
+    }
     this._destroyed.next(true);
     this._destroyed.complete();
   }
@@ -163,7 +177,7 @@ export class StakeholdersComponent implements OnInit, OnDestroy {
   }
 
   getStakeholders() {
-    this.stakeholdersService.getStakeholdersByType(this.coordinator.type, this.urlParameters)
+    this.stakeholdersService.getStakeholdersByType(this.group.type, this.urlParameters)
         .pipe(takeUntil(this._destroyed)).subscribe(
       res => {this.setStakeholders(res);},
       error => {console.error(error)},
@@ -203,7 +217,7 @@ export class StakeholdersComponent implements OnInit, OnDestroy {
       error => {console.error(error)},
       () => {
         UIkit.modal('#modal-center').hide();
-        this.stakeholdersService.getStakeholdersByType(this.coordinator.type, this.urlParameters).subscribe(
+        this.stakeholdersService.getStakeholdersByType(this.group.type, this.urlParameters).subscribe(
         res => {this.setStakeholders(res);},
         error => {console.error(error);}
         );
@@ -218,7 +232,7 @@ export class StakeholdersComponent implements OnInit, OnDestroy {
       },
       () => {
         UIkit.modal('#modal-center').hide();
-        this.stakeholdersService.getStakeholdersByType(this.coordinator.type, this.urlParameters).subscribe(
+        this.stakeholdersService.getStakeholdersByType(this.group.type, this.urlParameters).subscribe(
           res => {this.setStakeholders(res);},
           error => {console.error(error);}
         );
@@ -240,7 +254,7 @@ export class StakeholdersComponent implements OnInit, OnDestroy {
   openForAdd() {
     this.edit.set(false);
     this.stakeholderForm.reset();
-    this.stakeholderForm.get('type').setValue(this.coordinator.type);
+    this.stakeholderForm.get('type').setValue(this.group.type);
 
   }
   /** <--------------------------------------------------------------------------------- Modal **/
@@ -319,7 +333,8 @@ export class StakeholdersComponent implements OnInit, OnDestroy {
     for (const urlParameter of this.urlParameters) {
       map[urlParameter.key] = urlParameter.values.join(',');
     }
-    return this.router.navigate([`/contributions/${this.coordinator.id}/stakeholders/`], {queryParams: map});
+    const page = this.isAdministrator ? 'stakeholders-admin' : 'stakeholders';
+    return this.router.navigate([`/contributions/${this.group.id}/${page}/`], {queryParams: map});
   }
 
   /** CSV Method */
@@ -372,7 +387,7 @@ export class StakeholdersComponent implements OnInit, OnDestroy {
 
 
       const tmpParams: URLParameter[] = [{key:'from', values:['0']}, {key:'quantity', values:['1000']}];
-      this.stakeholdersService.getStakeholdersByType(this.coordinator.type, tmpParams).subscribe(
+      this.stakeholdersService.getStakeholdersByType(this.group.type, tmpParams).subscribe(
         res => {this.exportToCSV(res.results, ['name', 'id', 'country', 'admins', 'members'], headerLabels, filename);},
         error => {console.error(error);}
       );
