@@ -9,7 +9,6 @@ import { SurveyTemplatesComponent } from "./survey-templates/survey-templates.co
 import { HistoryComponent } from "./survey-history/history.component";
 import { StakeholdersComponent } from "./coordinators/stakeholders/stakeholders.component";
 import { NewCoordinatorComponent} from "./coordinators/add-coordinator/coordinators-list.component";
-import {AdminStakeholderComponent} from "./administrators/stakeholders/admin-stakeholder.component";
 import {SupportPageComponent} from "./support-page/support-page.component";
 
 export const CONTRIBUTIONS_DASHBOARD_ROUTES: Routes = [
@@ -136,7 +135,8 @@ export const CONTRIBUTIONS_DASHBOARD_ROUTES: Routes = [
       {
         path: 'stakeholders',
         component: StakeholdersComponent,
-        canActivate: [AuthGuard]
+        canActivate: [AuthGuard],
+        data: { groupRole: 'coordinator' }
       },
       {
         path: 'coordinators',
@@ -145,8 +145,9 @@ export const CONTRIBUTIONS_DASHBOARD_ROUTES: Routes = [
       },
       {
         path: 'stakeholders-admin',
-        component: AdminStakeholderComponent,
-        canActivate: [AuthGuard]
+        component: StakeholdersComponent,
+        canActivate: [AuthGuard],
+        data: { groupRole: 'administrator' }
       },
       {
         path: 'support',
