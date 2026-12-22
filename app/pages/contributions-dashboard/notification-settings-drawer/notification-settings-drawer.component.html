@@ -10,7 +10,7 @@
           <span class="material-symbols-outlined uk-text-primary">notifications</span>
           <h4 class="uk-margin-remove">Notification settings</h4>
         </div>
-        <button type="button" class="uk-close" (click)="svc.cancel()" uk-close></button>
+        <button type="button" class="uk-close uk-margin-small-left" (click)="svc.cancel()" uk-close></button>
       </div>
 
       <p class="uk-text-meta uk-margin-remove-top">Applies to all surveys · sent to all stakeholders</p>
@@ -61,7 +61,7 @@
                 <button type="button" class="uk-button-icon" (click)="svc.decrementDays()">−</button>
                 <span class="uk-text-bold">{{ svc.draftDeadlineApproachingDays() }}</span>
                 <button type="button" class="uk-button-icon" (click)="svc.incrementDays()">+</button>
-                <span class="uk-text-small">days before</span>
+                <span class="uk-text-small uk-text-nowrap">days before</span>
               </div>
               <div class="uk-flex uk-flex-middle uk-margin-small-top uk-text-primary uk-text-small" style="gap: 6px">
                 <span class="material-symbols-outlined" style="font-size: 15px">event</span>
@@ -145,7 +145,7 @@
     </div>
 
     <!-- Footer — outside scroll wrapper so it stays pinned -->
-    <div class="uk-flex uk-flex-right uk-padding-small" style="gap: 10px; border-top: 1px solid #e5e5e5">
+    <div class="uk-flex uk-flex-right uk-padding-small uk-text-nowrap" style="gap: 10px; border-top: 1px solid #e5e5e5">
       <button type="button" class="uk-button uk-button-default" (click)="svc.cancel()">Cancel</button>
       <button type="button" class="uk-button uk-button-primary" (click)="svc.save()">Save changes</button>
     </div>

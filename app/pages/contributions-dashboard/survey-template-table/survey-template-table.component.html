@@ -1,6 +1,6 @@
-<div class="uk-card uk-card-default">
+<div class="uk-card uk-card-default uk-overflow-hidden">
   <div class="uk-overflow-auto">
-    <table class="uk-table uk-table-divider uk-table-middle">
+    <table class="uk-table uk-table-divider uk-table-middle uk-table-responsive">
       <thead>
         <tr>
           <th>Survey</th>
@@ -41,6 +41,7 @@
 
             <!-- DEADLINE -->
             <td>
+              <span class="uk-text-meta uk-text-uppercase uk-display-block uk-hidden@m">Deadline</span>
               @if (survey.submissionCloseAt) {
                 <span class="uk-text-bold uk-display-block uk-text-nowrap">{{ survey.submissionCloseAt | date }}</span>
                 @if (getStatusBadge(survey) === 'active' && getDaysLeft(survey) !== null) {
@@ -53,6 +54,7 @@
 
             <!-- RESPONSES -->
             <td>
+              <span class="uk-text-meta uk-text-uppercase uk-display-block uk-hidden@m">Responses</span>
               @if (responsesMap()[survey.id]) {
                 <span class="uk-text-bold uk-display-block">
                   {{ responsesMap()[survey.id]!.responded }} / {{ responsesMap()[survey.id]!.total }}
