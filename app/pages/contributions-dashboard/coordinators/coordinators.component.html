@@ -102,7 +102,7 @@
             <!-- Table -->
             @if (surveyEntriesResults()?.length) {
               <div class="uk-overflow-auto">
-                <table class="uk-table uk-table-divider uk-table-middle uk-margin-remove">
+                <table class="uk-table uk-table-divider uk-table-middle uk-margin-remove uk-table-responsive">
                   <thead>
                     <tr>
                       <th>Stakeholder</th>
@@ -117,31 +117,41 @@
                   <tbody>
                     @for (surveyEntry of surveyEntriesResults(); track surveyEntry.surveyAnswerId) {
                       <tr>
+                        <!-- On mobile each row is a list item: stakeholder + menu, survey, status line, progress -->
                         <td>
-                          <div class="uk-flex uk-flex-middle" style="gap: 12px;">
-                            @if (surveyEntry.stakeholder.country) {
-                              <span class="uk-label uk-label-code">{{ surveyEntry.stakeholder.country }}</span>
-                            }
-                            <span class="uk-text-bold uk-text-emphasis">{{ surveyEntry.stakeholder.name }}</span>
+                          <div class="uk-flex uk-flex-between uk-flex-middle">
+                            <div class="uk-flex uk-flex-middle" style="gap: 12px;">
+                              @if (surveyEntry.stakeholder.country) {
+                                <span class="uk-label uk-label-code">{{ surveyEntry.stakeholder.country }}</span>
+                              }
+                              <span class="uk-text-bold uk-text-emphasis">{{ surveyEntry.stakeholder.name }}</span>
+                            </div>
+                            <div class="uk-hidden@m">
+                              <ng-container *ngTemplateOutlet="actionsMenu; context: {$implicit: surveyEntry}"></ng-container>
+                            </div>
                           </div>
                         </td>
-                        <td>{{ surveyEntry.surveyName }}</td>
-                        <td class="uk-text-nowrap">{{ surveyEntry.lastUpdate | date: 'd MMM y' }}</td>
                         <td>
-                          @if (surveyEntry.validated) {
-                            <span class="uk-label uk-label-validated">
-                              <span class="material-symbols-outlined" style="font-size: 13px">check</span>Validated
-                            </span>
-                          } @else {
-                            <span class="uk-label uk-label-closed">Pending</span>
-                          }
+                          <span class="uk-visible@m">{{ surveyEntry.surveyName }}</span>
+                          <span class="uk-hidden@m uk-text-small uk-text-muted">{{ surveyEntry.surveyName }}</span>
                         </td>
                         <td>
-                          @if (surveyEntry.published) {
-                            <span class="uk-label uk-label-public">Published</span>
-                          } @else {
-                            <span class="uk-text-small uk-text-muted uk-text-nowrap">Not published</span>
-                          }
+                          <span class="uk-visible@m uk-text-nowrap">{{ surveyEntry.lastUpdate | date: 'd MMM y' }}</span>
+                          <div class="uk-flex uk-flex-middle uk-flex-wrap uk-hidden@m" uk-margin>
+                            <span class="uk-margin-small-right">
+                              <ng-container *ngTemplateOutlet="validatedBadge; context: {$implicit: surveyEntry}"></ng-container>
+                            </span>
+                            <span class="uk-margin-small-right">
+                              <ng-container *ngTemplateOutlet="publishedBadge; context: {$implicit: surveyEntry}"></ng-container>
+                            </span>
+                            <span class="uk-text-small uk-text-muted">· Modified {{ surveyEntry.lastUpdate | date: 'd MMM y' }}</span>
+                          </div>
+                        </td>
+                        <td class="uk-visible@m">
+                          <ng-container *ngTemplateOutlet="validatedBadge; context: {$implicit: surveyEntry}"></ng-container>
+                        </td>
+                        <td class="uk-visible@m">
+                          <ng-container *ngTemplateOutlet="publishedBadge; context: {$implicit: surveyEntry}"></ng-container>
                         </td>
                         <td>
                           <div class="uk-flex uk-flex-middle" style="gap: 12px;">
@@ -153,28 +163,8 @@
                             </span>
                           </div>
                         </td>
-                        <td>
-                          <div class="uk-inline">
-                            <button type="button" class="uk-button-icon" title="Actions">
-                              <span class="material-symbols-outlined">more_vert</span>
-                            </button>
-                            <div data-uk-dropdown="mode: click; pos: bottom-right; offset: 6">
-                              <ul class="uk-nav uk-dropdown-nav">
-                                <li>
-                                  <a
-                                    [routerLink]="['/contributions', id(), 'stakeholder', surveyEntry.stakeholder.id, 'survey', surveyEntry.surveyId, 'view']">
-                                    <span class="uk-flex uk-flex-middle" style="gap: 10px;"><span class="material-symbols-outlined">visibility</span>View survey</span>
-                                  </a>
-                                </li>
-                                <li>
-                                  <a
-                                    [routerLink]="['./', surveyEntry.surveyId, surveyEntry.surveyAnswerId, 'history']">
-                                    <span class="uk-flex uk-flex-middle" style="gap: 10px;"><span class="material-symbols-outlined">manage_history</span>View survey history</span>
-                                  </a>
-                                </li>
-                              </ul>
-                            </div>
-                          </div>
+                        <td class="uk-visible@m">
+                          <ng-container *ngTemplateOutlet="actionsMenu; context: {$implicit: surveyEntry}"></ng-container>
                         </td>
                       </tr>
                     }
@@ -219,3 +209,46 @@
     </div>
   </div>
 </div>
+
+<!-- Rendered twice per row: in its own column on desktop, inside the list item on mobile -->
+<ng-template #actionsMenu let-surveyEntry>
+  <div class="uk-inline">
+    <button type="button" class="uk-button-icon" title="Actions">
+      <span class="material-symbols-outlined">more_vert</span>
+    </button>
+    <div data-uk-dropdown="mode: click; pos: bottom-right; offset: 6">
+      <ul class="uk-nav uk-dropdown-nav">
+        <li>
+          <a
+            [routerLink]="['/contributions', id(), 'stakeholder', surveyEntry.stakeholder.id, 'survey', surveyEntry.surveyId, 'view']">
+            <span class="uk-flex uk-flex-middle" style="gap: 10px;"><span class="material-symbols-outlined">visibility</span>View survey</span>
+          </a>
+        </li>
+        <li>
+          <a
+            [routerLink]="['./', surveyEntry.surveyId, surveyEntry.surveyAnswerId, 'history']">
+            <span class="uk-flex uk-flex-middle" style="gap: 10px;"><span class="material-symbols-outlined">manage_history</span>View survey history</span>
+          </a>
+        </li>
+      </ul>
+    </div>
+  </div>
+</ng-template>
+
+<ng-template #validatedBadge let-surveyEntry>
+  @if (surveyEntry.validated) {
+    <span class="uk-label uk-label-validated">
+      <span class="material-symbols-outlined" style="font-size: 13px">check</span>Validated
+    </span>
+  } @else {
+    <span class="uk-label uk-label-closed">Pending</span>
+  }
+</ng-template>
+
+<ng-template #publishedBadge let-surveyEntry>
+  @if (surveyEntry.published) {
+    <span class="uk-label uk-label-public">Published</span>
+  } @else {
+    <span class="uk-text-small uk-text-muted uk-text-nowrap">Not published</span>
+  }
+</ng-template>

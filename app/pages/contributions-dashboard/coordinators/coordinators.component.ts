@@ -13,7 +13,7 @@ import { PageContentComponent } from "../../../shared/page-content/page-content.
 import { SidebarMobileToggleComponent } from "../../../shared/dashboard-side-menu/mobile-toggle/sidebar-mobile-toggle.component";
 import { NgSelectComponent, NgOptionComponent } from "@ng-select/ng-select";
 import { FormsModule } from "@angular/forms";
-import { DatePipe } from "@angular/common";
+import { DatePipe, NgTemplateOutlet } from "@angular/common";
 
 @Component({
     selector: 'app-coordinator-dashboard',
@@ -26,7 +26,8 @@ import { DatePipe } from "@angular/common";
         FormsModule,
         NgOptionComponent,
         RouterLink,
-        DatePipe
+        DatePipe,
+        NgTemplateOutlet
     ]
 })
 

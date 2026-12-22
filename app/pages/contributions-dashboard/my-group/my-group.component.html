@@ -8,13 +8,18 @@
         @if (members()) {
           <div class="uk-card uk-card-default uk-card-body">
             @if (isManager()) {
-              <div class="uk-flex uk-flex-right">
-                <button class="uk-button uk-button-default uk-margin-small-right" type="button" uk-toggle="target: #add-member-modal">Add {{memberLabel()}}</button>
-                <button class="uk-button uk-button-primary" type="button" uk-toggle="target: #add-contributor-modal">Invite new {{memberLabel()}}</button>
+              <div class="uk-grid-small uk-child-width-1-1 uk-child-width-auto@s uk-flex-right uk-flex-middle" uk-grid>
+                <div class="uk-flex-first@s uk-text-center">
+                  <button class="uk-button uk-button-text uk-hidden@s" type="button" uk-toggle="target: #add-member-modal">Add {{memberLabel()}}</button>
+                  <button class="uk-button uk-button-default uk-visible@s" type="button" uk-toggle="target: #add-member-modal">Add {{memberLabel()}}</button>
+                </div>
+                <div class="uk-flex-first">
+                  <button class="uk-button uk-button-primary uk-width-1-1" type="button" uk-toggle="target: #add-contributor-modal">Invite new {{memberLabel()}}</button>
+                </div>
               </div>
             }
             <div class="uk-overflow-auto uk-margin-medium-top">
-              <table class="uk-table uk-table-hover uk-table-middle uk-table-divider">
+              <table class="uk-table uk-table-hover uk-table-middle uk-table-divider uk-table-responsive">
                 <thead>
                   <tr>
                     <th class="">Name</th>
@@ -29,15 +34,18 @@
                   @for (member of members().admins; track member) {
                     <tr>
                       <td>
+                        <span class="uk-text-meta uk-text-uppercase uk-display-block uk-hidden@m">Name</span>
                         {{member.fullname}}
                       </td>
-                      <td class="">
+                      <td>
+                        <span class="uk-text-meta uk-text-uppercase uk-display-block uk-hidden@m">Email</span>
                         {{member.email}}
                       </td>
-                      <td class="">
+                      <td>
+                        <span class="uk-text-meta uk-text-uppercase uk-display-block uk-hidden@m">Role</span>
                         {{adminLabel()}}
                       </td>
-                      <td class="uk-text-nowrap">
+                      <td class="uk-text-nowrap uk-visible@m">
                         <!--<span class="material-icons">delete</span>-->
                       </td>
                     </tr>
@@ -45,16 +53,26 @@
                   @for (member of members().members; track member) {
                     <tr>
                       <td>
-                        {{member.fullname}}
+                        <div class="uk-flex uk-flex-between uk-flex-top">
+                          <div>
+                            <span class="uk-text-meta uk-text-uppercase uk-display-block uk-hidden@m">Name</span>
+                            {{member.fullname}}
+                          </div>
+                          @if (isManager()) {
+                            <a class="uk-hidden@m" (click)="showRemoveModal(member.email)"><span class="material-icons">delete</span></a>
+                          }
+                        </div>
                       </td>
-                      <td class="">
+                      <td>
+                        <span class="uk-text-meta uk-text-uppercase uk-display-block uk-hidden@m">Email</span>
                         {{member.email}}
                       </td>
-                      <td class="">
+                      <td>
+                        <span class="uk-text-meta uk-text-uppercase uk-display-block uk-hidden@m">Role</span>
                         {{memberLabel() | titlecase}}
                       </td>
                       @if (members()) {
-                        <td class="uk-text-nowrap">
+                        <td class="uk-text-nowrap uk-visible@m">
                           @if (isManager()) {
                             <a (click)="showRemoveModal(member.email)"><span class="material-icons">delete</span></a>
                           }
